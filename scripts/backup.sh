@@ -362,7 +362,7 @@ write_inventory() {
     printf '%s\n' '- `~/.claude` sessions, projects, tasks, telemetry, cache, channels, auth, and backups'
     printf '%s\n\n' '- `~/.codex` auth, sessions, sqlite DBs, generated images, plugin caches, memories, logs, and app-server state'
     printf '## Skill snapshot\n\n'
-    /usr/bin/find "$ROOT/skills" -mindepth 1 -maxdepth 1 -type d -print | sed "s#^$ROOT/skills/#- #g" | sort
+    /usr/bin/find "$ROOT/skills" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -print | sed "s#^$ROOT/skills/#- #g" | sort
   } > "$ROOT/manifests/inventory.md"
 }
 
