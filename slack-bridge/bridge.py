@@ -245,6 +245,11 @@ def run_task(cfg, text, task_id, say, existing_workdir=None):
             trail.append("skip %s: %s until %s" % (harness.route_id(route), active["kind"],
                                                   time.strftime("%H:%M", time.localtime(active["until"]))))
             continue
+        if route[0] == "codex":
+            reason = harness.codex_quota_block(cfg["codex_bin"], model=route[1])
+            if reason:
+                trail.append("skip %s: %s" % (harness.route_id(route), reason))
+                continue
         if used and not existing_workdir:  # never reset a dirty approval worktree
             subprocess.run(["git", "-C", workdir, "reset", "--hard", "-q", "HEAD"], capture_output=True)
             subprocess.run(["git", "-C", workdir, "clean", "-fdq"], capture_output=True)
@@ -285,7 +290,7 @@ def run_task(cfg, text, task_id, say, existing_workdir=None):
         route_note = "route: %s\n" % " -> ".join(trail + ["ran %s" % harness.route_id(used)])
     tail = output[-(REPLY_LIMIT - 300):]
     if status == "needs-approval":
-        say("NEEDS-APPROVAL: %s\nworktree: %s\nbranch: %s" % (detail, workdir, name))
+        say(("NEEDS-APPROVAL: %s\nworktree: %s\nbranch: %s\n%s" % (detail, workdir, name, route_note)).rstrip("\n"))
         say("Agent stopped for approval; output follows:\n```\n%s\n```" % tail)
     else:
         cleanup = finish_worktree(repo, workdir, cfg["worktrees"])
