@@ -132,7 +132,9 @@ Supervised orchestration remains available only when the user explicitly asks fo
 
 Do not run `orca orchestration task-create`, `orca orchestration dispatch --inject`, or `orca orchestration check --wait` for full handoffs. `task-create` is also forbidden because it records coordinator-owned tracking state; if a task row is needed, the user asked for supervised orchestration. Do not create a `taskId`/`dispatchId`, inject a lifecycle preamble, wait for completion, or read the worker terminal after prompt delivery except to avoid losing the initial prompt.
 
-New top-level worktree handoff:
+Choose Claude for an ordinary handoff. The Codex launch examples below apply to Codex-specific handoffs after the quota check in `~/AGENTS.md`. A pinned model that fails this check stays blocked.
+
+New top-level worktree handoff with an eligible Codex worker:
 
 ```bash
 orca worktree create --name <task-name> --no-parent --agent codex --prompt "<task brief>" --json
@@ -168,7 +170,7 @@ Wait only for `tui-idle` when needed to avoid losing the prompt. Do not monitor 
 Choose the worker location before creating a terminal. `Fresh worker` means a fresh agent session, not a new git worktree. If the task says current worktree only, depends on uncommitted files/artifacts, or must validate/PR the current branch, create the worker in the active worktree:
 
 ```bash
-orca terminal create --worktree active --title <task-name> --command "codex" --json
+orca terminal create --worktree active --title <task-name> --command "claude" --json
 orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
 orca orchestration dispatch --task <task_id> --to <handle> --inject --json
 ```

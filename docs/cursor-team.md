@@ -3,8 +3,8 @@
 Cursor is an independent **read-only reviewer**. It checks correctness, security,
 and requirement fit, and returns findings with `file:line` and evidence. It does
 not implement, fix, approve, merge, publish, write secrets, or dispatch other
-agents. Claude Code stays the implementer, Codex the fallback implementer, and
-the Dispatcher the only issue creator and final judge.
+agents. Claude Code stays the implementer, Codex the quota-eligible fallback
+implementer, and the Dispatcher the only issue creator and final judge.
 
 ## Two entry points
 

@@ -41,6 +41,8 @@ X の投稿（[本文](https://x.com/claudecode84/status/2117494886744404205)、
 
 ## Codex での使い方
 
+通常は Claude のチームを使います。Codex を指定した場合は、ワーカーの起動前に `~/AGENTS.md` の残量条件を確認します。指定モデルが使えない場合は blocked と記録し、独立レビューが済むまで ready にしません。
+
 スキルの hook は Claude でしか動きません。Codex は `$HOME/.agents/skills/autonomous-team/scripts/team_gate.py` を明示的に呼び、任意のタスク ID を `--session` に渡します。実装は `gpt-6-luna` ワーカーに任せ、メインの `gpt-6-astra` が判断と統合を受け持ちます。サンドボックスと承認ポリシーはそのまま使います。
 
 ## 制約
