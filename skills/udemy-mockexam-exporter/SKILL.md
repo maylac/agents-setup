@@ -38,7 +38,7 @@ TOOL="$REPO/scripts/udemy-mockexam-exporter"
 
 GH-300講座（例: `copilot-certification-practice-exams`）は、Vantikカタログの`GitHub Copilot Certification (GH-300)`に対応する`github-copilot`を指定する。ほかの講座は対応するVantik試験コードを明示する。
 
-問題文・選択肢・解説が英語の場合は、日本語として直接取り込まない。Lunaに全問題を日本語へ翻訳させ、`ja/`サブフォルダに原文と同じファイル名で保存する。source ID、選択肢ラベル、正解集合、Markdown構造、コード、製品名、URLは維持する。ENを`--lang en`で先に登録し、対応するJAを`--lang ja`で翻訳として紐付ける。
+問題文・選択肢・解説が英語の場合は、日本語として直接取り込まない。Lunaを使う翻訳工程は、起動前に `~/AGENTS.md` のCodex残量条件を確認する。条件を満たさない場合は翻訳とそれに依存する本取込を保留する。Lunaに全問題を日本語へ翻訳させ、`ja/`サブフォルダに原文と同じファイル名で保存する。source ID、選択肢ラベル、正解集合、Markdown構造、コード、製品名、URLは維持する。ENを`--lang en`で先に登録し、対応するJAを`--lang ja`で翻訳として紐付ける。
 
 既にMarkdownをエクスポート済みなら、講座URLの代わりにフォルダを渡す:
 

@@ -23,6 +23,8 @@ arrows, muted accent pills. Do not reintroduce bordered cards, drop shadows or a
 
 ## Procedure
 
+The scripts in steps 2–3 launch Codex for writing and independent audits. Use this scripted route only when the `~/AGENTS.md` quota check can be satisfied before each Codex launch. If the runner cannot check a later call in an unattended chain, keep the chain paused and run only individually checked stages. Keep all required audits and model pins.
+
 1. **Batch dir** `~/tasks/rule-shorts-<YYYYMMDD>/` with `content/ audio/ videos/ evidence/ assets/icons/ tools/ briefs/ receipts/`.
 2. **Content (Codex workers, one exam each).** Sources are only the exam's Vantik field manual(s)
    (`vantik-content/exam_guides/`) and audited flashcards (`vantik-content/flashcards/<exam>.json`);
