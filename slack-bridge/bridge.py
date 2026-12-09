@@ -238,20 +238,19 @@ def run_task(cfg, text, task_id, say, existing_workdir=None):
             say("failed: git worktree add\n" + wt.stderr[-1000:])
             return "failed (worktree)"
     cool = harness.Cooldowns(cfg["cooldowns"])
+    # trail is posted to the issue: route names, skip reasons and unavailable kinds only.
+    # Raw CLI error lines may carry paths or account names; they go to the local log.
     trail, status, detail, output, used = [], "blocked (no route)", "", "", None
-    public_trail = []  # trail without raw CLI output, for the approval marker
     for route in routes:
         active = cool.active(route)
         if active:
             trail.append("skip %s: %s until %s" % (harness.route_id(route), active["kind"],
                                                   time.strftime("%H:%M", time.localtime(active["until"]))))
-            public_trail.append(trail[-1])
             continue
         if route[0] == "codex":
             reason = harness.codex_quota_block(cfg["codex_bin"], model=route[1])
             if reason:
                 trail.append("skip %s: %s" % (harness.route_id(route), reason))
-                public_trail.append(trail[-1])
                 continue
         if used and not existing_workdir:  # never reset a dirty approval worktree
             subprocess.run(["git", "-C", workdir, "reset", "--hard", "-q", "HEAD"], capture_output=True)
@@ -278,10 +277,12 @@ def run_task(cfg, text, task_id, say, existing_workdir=None):
         else:
             kind = None if APPROVAL_MARK in output else harness.unavailable_kind(rc, output)
         if kind:
-            cool.mark(route, kind[0], cfg["policy"]["cooldown"][kind[0]], kind[1])
-            trail.append("%s unavailable (%s): %s" % (harness.route_id(route), kind[0], kind[1]))
-            public_trail.append("%s unavailable (%s)" % (harness.route_id(route), kind[0]))
-            status, detail = "blocked (no route)", kind[1]
+            seconds = cfg["policy"]["cooldown"][kind[0]]
+            cool.mark(route, kind[0], seconds, kind[1])
+            trail.append("%s unavailable (%s) until %s" % (harness.route_id(route), kind[0],
+                                                          time.strftime("%H:%M", time.localtime(time.time() + seconds))))
+            print("slack-bridge: task %s: %s: %s" % (task_id, trail[-1], kind[1]), file=sys.stderr, flush=True)
+            status = "blocked (no route)"
             if existing_workdir:
                 break
             continue
@@ -292,10 +293,9 @@ def run_task(cfg, text, task_id, say, existing_workdir=None):
         detail = "; ".join(trail) or "no route available"
     elif trail:
         route_note = "route: %s\n" % " -> ".join(trail + ["ran %s" % harness.route_id(used)])
-    tail = output[-(REPLY_LIMIT - 300):]
+    # With no route run, output is the last unavailable route's raw error, not agent work.
+    tail = "" if status == "blocked (no route)" else output[-(REPLY_LIMIT - 300):]
     if status == "needs-approval":
-        if public_trail:
-            route_note = "route: %s\n" % " -> ".join(public_trail + ["ran %s" % harness.route_id(used)])
         say(("NEEDS-APPROVAL: %s\nworktree: %s\nbranch: %s\n%s" % (detail, workdir, name, route_note)).rstrip("\n"))
         say("Agent stopped for approval; output follows:\n```\n%s\n```" % tail)
     else:
