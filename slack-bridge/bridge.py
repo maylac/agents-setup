@@ -12,8 +12,8 @@ comments, and closes the issue; Dots relays results to Slack.
 An agent that hits a Hard Stop prints a line starting with NEEDS-APPROVAL:;
 the bridge then labels the issue `needs-approval` and leaves it open instead
 of closing it. A rate-limit message in the agent output is reported as
-"blocked (rate limit)" with the matching line so the dispatcher can relay
-the reset time.
+"blocked (rate limit)" with the reset time lifted from the matching line so
+the dispatcher can relay it; the raw line stays in the local log.
 
 Contract format (header lines, blank line, then the task body):
 
@@ -161,7 +161,8 @@ def classify_output(returncode, output):
     if returncode != 0:
         for line in output.splitlines():
             if RATE_LIMIT_RE.search(line):
-                return "blocked (rate limit)", line.strip()[:200]
+                print("slack-bridge: rate limit: %s" % line.strip()[:200], file=sys.stderr, flush=True)
+                return "blocked (rate limit)", harness.reset_time(line)
         return "failed (exit %d)" % returncode, ""
     return "done", ""
 
@@ -241,6 +242,7 @@ def run_task(cfg, text, task_id, say, existing_workdir=None):
     # trail is posted to the issue: route names, skip reasons and unavailable kinds only.
     # Raw CLI error lines may carry paths or account names; they go to the local log.
     trail, status, detail, output, used = [], "blocked (no route)", "", "", None
+    stdout = ""  # what a non-approval result comment may echo; stderr stays local
     for route in routes:
         active = cool.active(route)
         if active:
@@ -266,21 +268,27 @@ def run_task(cfg, text, task_id, say, existing_workdir=None):
                                  timeout=cfg["timeout"], env=env)
             cfg["_last_run_invoked"] = True
             output = (res.stdout + ("\n" + res.stderr if res.returncode else "")).strip()
+            stdout = res.stdout.strip()
             rc = res.returncode
+            if rc and res.stderr.strip():
+                print("slack-bridge: task %s: %s stderr:\n%s" % (task_id, harness.route_id(route), res.stderr.strip()[-2000:]),
+                      file=sys.stderr, flush=True)
         except FileNotFoundError:
-            rc, output = 127, "command not found: %s" % cmd[0]
+            rc, output, stdout = 127, "command not found: %s" % cmd[0], ""
             kind = ("binary_missing", output)
         except subprocess.TimeoutExpired:
             cfg["_last_run_invoked"] = True
-            status, detail, output = "failed (timeout %ds)" % cfg["timeout"], "", ""
+            status, detail, output, stdout = "failed (timeout %ds)" % cfg["timeout"], "", "", ""
             break
         else:
             kind = None if APPROVAL_MARK in output else harness.unavailable_kind(rc, output)
         if kind:
             seconds = cfg["policy"]["cooldown"][kind[0]]
             cool.mark(route, kind[0], seconds, kind[1])
-            trail.append("%s unavailable (%s) until %s" % (harness.route_id(route), kind[0],
-                                                          time.strftime("%H:%M", time.localtime(time.time() + seconds))))
+            reset = harness.reset_time(kind[1])
+            trail.append("%s unavailable (%s)%s, retry after %s" % (
+                harness.route_id(route), kind[0], ", " + reset if reset else "",
+                time.strftime("%H:%M", time.localtime(time.time() + seconds))))
             print("slack-bridge: task %s: %s: %s" % (task_id, trail[-1], kind[1]), file=sys.stderr, flush=True)
             status = "blocked (no route)"
             if existing_workdir:
@@ -293,8 +301,13 @@ def run_task(cfg, text, task_id, say, existing_workdir=None):
         detail = "; ".join(trail) or "no route available"
     elif trail:
         route_note = "route: %s\n" % " -> ".join(trail + ["ran %s" % harness.route_id(used)])
-    # With no route run, output is the last unavailable route's raw error, not agent work.
-    tail = "" if status == "blocked (no route)" else output[-(REPLY_LIMIT - 300):]
+    # A blocked run's output is the CLI's own error, not agent work; a failed run shows stdout only.
+    if status in ("blocked (no route)", "blocked (rate limit)"):
+        tail = ""
+    elif status == "needs-approval":
+        tail = output[-(REPLY_LIMIT - 300):]
+    else:
+        tail = stdout[-(REPLY_LIMIT - 300):]
     if status == "needs-approval":
         say(("NEEDS-APPROVAL: %s\nworktree: %s\nbranch: %s\n%s" % (detail, workdir, name, route_note)).rstrip("\n"))
         say("Agent stopped for approval; output follows:\n```\n%s\n```" % tail)

@@ -41,6 +41,10 @@ UNAVAILABLE = (
     ("model_unavailable", re.compile(r"(?i)(overloaded|\b529\b|\b503\b|model.{0,40}(not found|not available|does not exist|unsupported)|no access to model)")),
 )
 TAIL_LINES = 30
+# Only the reset time and time-zone name are lifted out of a raw CLI line, so a
+# public comment can carry the reset time without the rest of the line.
+RESET_RE = re.compile(r"(?i:\bresets?(?: at)?) (\d{1,2}(?::\d{2})?(?: ?(?i:[ap]m))?)"
+                      r"(?: \(([A-Za-z_]+(?:/[A-Za-z0-9_+-]+)+)\)| ([A-Z]{2,5})\b)?")
 DEFAULT_COOLDOWN = {"rate_limit": 1800, "auth": 3600, "model_unavailable": 900, "binary_missing": 3600}
 CODEX_RESERVE_PERCENT = 10
 
@@ -213,6 +217,15 @@ def unavailable_kind(returncode, output):
             if rx.search(line):
                 return kind, line.strip()[:200]
     return None
+
+
+def reset_time(text):
+    """Return "resets <time> (<zone>)" lifted from a CLI line, or "" when none is found."""
+    m = RESET_RE.search(text)
+    if not m:
+        return ""
+    zone = m.group(2) or m.group(3)
+    return "resets %s%s" % (m.group(1), " (%s)" % zone if zone else "")
 
 
 class Cooldowns:
