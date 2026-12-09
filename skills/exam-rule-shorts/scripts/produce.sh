@@ -13,6 +13,7 @@ print(len(eps),'episodes')
 PY
 python3 synthesize.py --input content/episodes.json --all --timed-output audio/episodes-timed.json > evidence/synth.log 2>&1
 cd production
+node render.mjs doctor > ../evidence/doctor.log 2>&1 || { cat ../evidence/doctor.log; echo "node_modules differs from package-lock.json: npm ci (see SKILL.md)"; exit 1; }
 node render.mjs validate --input ../audio/episodes-timed.json --all 2>&1 | grep -E "error\(s\)" 
 node render.mjs build --input ../audio/episodes-timed.json --all > /dev/null 2>&1
 IDS=$(python3 -c "import json;print(' '.join(e['id'] for e in json.load(open('../content/episodes.json'))))")
