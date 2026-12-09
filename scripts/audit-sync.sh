@@ -78,7 +78,7 @@ expect_portable_codex_hooks() {
   expected="$(mktemp)"
   filtered_live="$(mktemp)"
   materialize_home "$src" | jq -S . > "$expected"
-  jq -S '
+  jq -f "$ROOT/scripts/portable-codex-hooks.jq" "$dest" | jq -S '
     .hooks |= with_entries(
       .value |= map(
         .hooks = ((.hooks // []) | map(
@@ -92,11 +92,11 @@ expect_portable_codex_hooks() {
       | .value |= map(select((.hooks // []) | length > 0))
       | select(.value | length > 0)
     )
-  ' "$dest" > "$filtered_live"
+  ' > "$filtered_live"
   if cmp -s "$expected" "$filtered_live"; then
     ok "$label"
   else
-    fail "$label differs after excluding Mac-managed Vibe Island and RunCat hooks: $src vs $dest"
+    fail "$label differs after excluding the single exact Mac-local Rex SessionStart group and Mac-managed Vibe Island and RunCat hooks: $src vs $dest"
   fi
   rm -f "$expected" "$filtered_live"
 }
@@ -191,7 +191,6 @@ expect_repo_files_in_live "$ROOT/claude/hooks" "$HOME_DIR/.claude/hooks" "repo C
 expect_repo_files_in_live "$ROOT/codex/hooks" "$HOME_DIR/.codex/hooks" "repo Codex hooks present in live home"
 expect_repo_files_in_live "$ROOT/codex/agents" "$HOME_DIR/.codex/agents" "repo Codex agents present in live home"
 
-json_has_hook_command "$HOME_DIR/.claude/settings.json" "PreToolUse" "Bash" ".claude/hooks/rtk-rewrite.sh" "Claude RTK PreToolUse hook"
 json_has_hook_command "$HOME_DIR/.codex/hooks.json" "PreToolUse" "Bash" ".codex/hooks/rtk-rewrite.sh" "Codex RTK PreToolUse hook"
 json_has_no_stop_ghostty "$HOME_DIR/.claude/settings.json" "Claude Ghostty Stop hook"
 json_has_no_stop_ghostty "$HOME_DIR/.codex/hooks.json" "Codex Ghostty Stop hook"
@@ -328,7 +327,9 @@ skill_frontmatter_check
 # also keeps a pinned TOML superset for language/runtime specialists that
 # Claude no longer loads globally (see manifests/ai-config-sync.json
 # intentional_differences).
-AGENTS_CODEX_EXCEPTIONS='^[[:space:]]*(architect|chief-of-staff|cpp-build-resolver|cpp-reviewer|database-reviewer|doc-updater|docs-lookup|e2e-runner|fable-advisor|fable-verifier|flutter-reviewer|implementation-worker|go-build-resolver|go-reviewer|harness-optimizer|java-build-resolver|java-reviewer|kotlin-build-resolver|kotlin-reviewer|loop-operator|planner|python-reviewer|pytorch-build-resolver|refactor-cleaner|rust-build-resolver|rust-reviewer|tdd-guide|typescript-reviewer)$'
+# team-worker uses Claude's native worktree isolation; Codex uses its native
+# worker through the shared autonomous-team skill instead of a paired TOML.
+AGENTS_CODEX_EXCEPTIONS='^[[:space:]]*(architect|chief-of-staff|cpp-build-resolver|cpp-reviewer|database-reviewer|doc-updater|docs-lookup|e2e-runner|fable-advisor|fable-verifier|flutter-reviewer|implementation-worker|go-build-resolver|go-reviewer|harness-optimizer|java-build-resolver|java-reviewer|kotlin-build-resolver|kotlin-reviewer|loop-operator|planner|python-reviewer|pytorch-build-resolver|refactor-cleaner|rust-build-resolver|rust-reviewer|tdd-guide|team-worker|typescript-reviewer)$'
 
 agents_repo_live_parity_check() {
   local repo_dir="$ROOT/claude/agents"

@@ -52,7 +52,6 @@
       "matcher": "Bash",
       "claude_script": "claude/hooks/rtk-rewrite.sh",
       "codex_script": "codex/hooks/rtk-rewrite.sh",
-      "claude_registration": "~/.claude/settings.json",
       "codex_registration": "~/.codex/hooks.json"
     },
     {
@@ -66,6 +65,10 @@
     }
   ],
   "intentional_differences": [
+    {
+      "id": "autonomous-team-native-lifecycle",
+      "reason": "The shared autonomous-team skill uses Claude-only scoped hooks and a native worktree team-worker. Codex uses a native Luna worker and explicitly runs the same evidence gate; Claude skill hooks and worktree frontmatter do not register in Codex."
+    },
     {
       "id": "claude-settings-json",
       "reason": "Claude settings are hierarchical and mutable; keep a public-safe template instead of symlinking live settings."
@@ -92,7 +95,7 @@
     },
     {
       "id": "mac-managed-codex-hooks",
-      "reason": "Vibe Island and RunCat hooks are Mac-only. The portable hook snapshot and Surface install exclude them; the Mac live audit permits only these documented extras."
+      "reason": "Vibe Island, RunCat, and the Rex SessionStart command are Mac-only. The portable hook snapshot excludes them; the Mac live audit permits only these documented extras."
     },
     {
       "id": "codex-compact-plus",

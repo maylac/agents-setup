@@ -8,6 +8,8 @@ Run only when the user invokes `/udemy-mockexam-exporter` directly.
 
 Udemyの模擬試験を取得し、内容を検査してNAS上のVantikへ取り込む。
 
+Vantikへ登録・更新する場合は、共通の [vantik-question-highlights](../vantik-question-highlights/SKILL.md) を読み、正答条件と除外理由の強調・全選択肢の欠落確認・配信検証を完了工程に含める。全試験の過去問・オリジナルに適用する。
+
 - **Vantik一括モード（推奨）** — 講座URLまたはエクスポート済みファイルを使う。英語問題なら先にLunaで日本語版を作成し、英日ペアのドライラン、オンラインDBバックアップと`PRAGMA quick_check`確認、本取込まで行う。本取込はNASの本番Vantik DBを変更する。
 - **既存Markdown取込モード** — `--input-dir`で既存のエクスポートを使い、同じドライラン・バックアップ・本取込を行う。
 - **講座一括モード（推奨）** — 講座URLを1本渡すと、その講座の全模試（practice test）を自動発見して回ごとにエクスポートする。assessments API を使うため**受験済み・未受験を問わず**正解・解説を取得できる。
@@ -130,6 +132,10 @@ head -30 "$HOME/workspace/maylac/reskilling-os/data/imports/udemy_exports/<出�
 ```
 
 以前の手動取込手順は使わず、上記の `udemy_to_vantik.py` を使う。ドライラン・バックアップ確認を省略しないこと。
+
+### Step 3.5: 論点・サブ論点の付与
+
+未合格の試験へ取り込んだ場合は、新しい問題すべてに論点とサブ論点を付けるまでを完了条件に含める。手順と完了の証拠は [vantik-question-highlights](../vantik-question-highlights/SKILL.md) の「論点・サブ論点の付与」に従う（未付与の問題を `export-topic-tag-tasks --untagged` で書き出し、試験の論点カタログに沿って分類し、`merge_topic_catalog.ts` で統合して PR を出す）。
 
 ### Step 4: 解説の圧縮（ユーザーが希望した場合）
 

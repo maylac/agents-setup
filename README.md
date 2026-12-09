@@ -10,7 +10,7 @@ repo keeps reusable assets and restore instructions:
 - public-safe global skills from `~/.agents/skills`
 - home-level `AGENTS.md` / `CLAUDE.md` instruction snapshots
 - Claude/Codex instruction files, RTK guidance, rules, agents, hooks, and output styles that pass redaction checks
-- plugin inventory and restore notes
+- plugin inventory and restore notes, including [pstack setup](docs/pstack.md)
 - public templates for settings that should not be copied verbatim
 - an AI config sync manifest and audit for Claude/Codex paired behavior
 - validation scripts that block common secret and local-path leaks
@@ -69,3 +69,6 @@ scripts/install.sh --apply
 Hooks, plugins, and main settings are documented in `docs/restore.md` because
 they can include machine-specific trust hashes, application paths, or auth
 state.
+
+For isolated workers, evidence checks, and review loops, use
+[`/autonomous-team`](docs/autonomous-team.md).
