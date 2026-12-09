@@ -43,7 +43,9 @@ UNAVAILABLE = (
 TAIL_LINES = 30
 # Only the reset time and time-zone name are lifted out of a raw CLI line, so a
 # public comment can carry the reset time without the rest of the line.
-RESET_RE = re.compile(r"(?i:\bresets?(?: at)?) (\d{1,2}(?::\d{2})?(?: ?(?i:[ap]m))?)"
+# An ISO 8601 timestamp is taken whole; a clock time must not run on into other digits.
+RESET_RE = re.compile(r"(?i:\bresets?(?: at)?) (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?(?![\w:+-]|\.\w)"
+                      r"|\d{1,2}(?::\d{2})?(?: ?(?i:[ap]m))?(?![\w:/-]|\.\w))"
                       r"(?: \(([A-Za-z_]+(?:/[A-Za-z0-9_+-]+)+)\)| ([A-Z]{2,5})\b)?")
 DEFAULT_COOLDOWN = {"rate_limit": 1800, "auth": 3600, "model_unavailable": 900, "binary_missing": 3600}
 CODEX_RESERVE_PERCENT = 10

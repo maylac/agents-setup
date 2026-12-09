@@ -1154,6 +1154,11 @@ class FallbackRunTest(unittest.TestCase):
                          "resets 2:50pm (Asia/Tokyo)")
         self.assertEqual(harness.reset_time("error: 429 rate limit, resets at 17:10 JST"), "resets 17:10 (JST)")
         self.assertEqual(harness.reset_time("quota exhausted for alice (/Users/alice)"), "")
+        self.assertEqual(harness.reset_time("usage limit; resets 2026-12-10T14:50:00+09:00"),
+                         "resets 2026-12-10T14:50:00+09:00")
+        self.assertEqual(harness.reset_time("resets 2026-12-10 14:50 for alice"), "")  # unparsed form: no time
+        self.assertEqual(harness.reset_time("resets 12/10 2:50pm"), "")
+        self.assertEqual(harness.reset_time("Limit hit. It resets 14:50."), "resets 14:50")
 
     def test_healthy_claude_never_probes_codex(self):
         status, _, cfg = self.run_contract("", claude=(0, "ok"))
