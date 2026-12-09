@@ -1048,6 +1048,37 @@ class FallbackRunTest(unittest.TestCase):
         self.assertIn("0% remaining", marker)
         self.assertIn("ran claude:claude-sonnet-5-5", marker)
 
+    def test_approval_marker_omits_raw_cli_error_of_earlier_route(self):
+        # opus fails with a raw auth line naming an account and a local path; sonnet asks for approval
+        raw = "Error: not logged in as alice@example.com (/Users/alice/.claude/creds)"
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        d = directory.name
+        repo = os.path.join(d, "repo")
+        os.makedirs(repo)
+        for cmd in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i"]):
+            subprocess.run(["git", "-C", repo] + cmd, check=True)
+        bin_dir = os.path.join(d, "bin")
+        os.makedirs(bin_dir)
+        claude = os.path.join(bin_dir, "claude")
+        with open(claude, "w") as f:
+            f.write('#!/bin/sh\ncase "$*" in *opus*) echo %s; exit 1;; esac\necho "NEEDS-APPROVAL: reboot"\n'
+                    % shlex.quote(raw))
+        os.chmod(claude, 0o755)
+        cfg = bridge.load_config(dict(ENV, BRIDGE_ALLOWED_REPOS=repo, BRIDGE_WORKTREE_DIR=os.path.join(d, "wt"),
+                                      BRIDGE_COOLDOWN_FILE=os.path.join(d, "cd.json")))
+        old = os.environ["PATH"]
+        os.environ["PATH"] = bin_dir + os.pathsep + old
+        self.addCleanup(os.environ.__setitem__, "PATH", old)
+        said = []
+        status = bridge.run_task(cfg, "agent: claude\nrepo: %s\n\ndo it" % repo, "t1", said.append)
+        self.assertEqual(status, "needs-approval")
+        marker = next(item for item in said if item.startswith("NEEDS-APPROVAL:"))
+        self.assertIn("claude:claude-opus-5-5 unavailable (auth)", marker)
+        self.assertIn("ran claude:claude-sonnet-5-5", marker)
+        self.assertNotIn("alice", marker)
+        self.assertNotIn("not logged in", marker)
+
     def test_healthy_claude_never_probes_codex(self):
         status, _, cfg = self.run_contract("", claude=(0, "ok"))
         self.assertEqual(status, "done")
