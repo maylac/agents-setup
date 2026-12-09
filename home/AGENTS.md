@@ -67,6 +67,7 @@ Assume many user prompts are dictated by voice and may contain speech-to-text er
 ## Tool Use Rules
 
 - Before relying on any CLI (`ax`, `opencli`, `rtk`, `graphify`, `backlog`, `omniget`, `maestro`, `codex`, `agy`, `nlm`), confirm it with `command -v`; if it is absent, use the built-in web, search, or shell tool and say so. Do not install tools to satisfy an instruction. Historical notes on RTK and Graphify live in `~/.claude/RTK.md` and the `graphify` skill.
+- To find a skill (installed or installable, e.g. "is there a skill for X"), use the `find-skills` skill (`npx skills find <query>`); check already-installed skills first. Installing a found skill still follows the untrusted-download rules below and needs the user's request.
 - Do not use Jina Reader (`r.jina.ai`) for article verification. If a login wall blocks access, state the limitation; do not treat a title, snippet, or metadata-only result as verified article content.
 - Start code discovery with `rg` or Read. For file-parity judgments use `cmp` or checksums, never a diff summary alone.
 
