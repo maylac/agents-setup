@@ -1,3 +1,4 @@
+import contextlib
 import io
 import json
 import os
@@ -75,6 +76,12 @@ class BridgeTest(unittest.TestCase):
         status, detail = bridge.classify_output(1, "You've hit your session limit · resets 2:50pm (Asia/Tokyo)")
         self.assertEqual(status, "blocked (rate limit)")
         self.assertIn("resets 2:50pm", detail)
+        with contextlib.redirect_stderr(io.StringIO()):
+            status, detail = bridge.classify_output(1, "usage limit reached for alice@example.com resets 2:50pm (Asia/Tokyo)")
+        self.assertEqual((status, detail), ("blocked (rate limit)", "resets 2:50pm (Asia/Tokyo)"))
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(bridge.classify_output(1, "rate limit hit by alice token=sk-abc"),
+                             ("blocked (rate limit)", ""))
         status, detail = bridge.classify_output(0, "did work\nNEEDS-APPROVAL: force push to master\n")
         self.assertEqual((status, detail), ("needs-approval", "NEEDS-APPROVAL: force push to master"))
 
@@ -1079,6 +1086,80 @@ class FallbackRunTest(unittest.TestCase):
         self.assertNotIn("alice", marker)
         self.assertNotIn("not logged in", marker)
 
+    def run_with_fake_claude(self, script):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        d = directory.name
+        repo = os.path.join(d, "repo")
+        os.makedirs(repo)
+        for cmd in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i"]):
+            subprocess.run(["git", "-C", repo] + cmd, check=True)
+        bin_dir = os.path.join(d, "bin")
+        os.makedirs(bin_dir)
+        claude = os.path.join(bin_dir, "claude")
+        with open(claude, "w") as f:
+            f.write("#!/bin/sh\n" + script)
+        os.chmod(claude, 0o755)
+        cfg = bridge.load_config(dict(ENV, BRIDGE_ALLOWED_REPOS=repo, BRIDGE_WORKTREE_DIR=os.path.join(d, "wt"),
+                                      BRIDGE_COOLDOWN_FILE=os.path.join(d, "cd.json")))
+        old = os.environ["PATH"]
+        os.environ["PATH"] = bin_dir + os.pathsep + old
+        self.addCleanup(os.environ.__setitem__, "PATH", old)
+        said = []
+        with contextlib.redirect_stderr(io.StringIO()) as log:
+            status = bridge.run_task(cfg, "agent: claude\nrepo: %s\n\ndo it" % repo, "t1", said.append)
+        return status, "\n".join(said), log.getvalue()
+
+    def test_result_comment_omits_raw_cli_error_of_earlier_route(self):
+        raw = "Error: not logged in as alice@example.com (/Users/alice/.claude/creds)"
+        status, comment, log = self.run_with_fake_claude(
+            'case "$*" in *opus*) echo %s; exit 1;; esac\necho finished\n' % shlex.quote(raw))
+        self.assertEqual(status, "done")
+        self.assertIn("claude:claude-opus-5-5 unavailable (auth)", comment)
+        self.assertIn("ran claude:claude-sonnet-5-5", comment)
+        self.assertNotIn("alice", comment)
+        self.assertNotIn("not logged in", comment)
+        self.assertIn("not logged in as alice", log)  # detail stays in the local log
+
+    def test_no_route_comment_omits_raw_cli_errors(self):
+        raw = "Error: not logged in as alice@example.com (/Users/alice/.claude/creds)"
+        status, comment, log = self.run_with_fake_claude("echo %s; exit 1\n" % shlex.quote(raw))
+        self.assertEqual(status, "blocked (no route)")
+        self.assertIn("unavailable (auth)", comment)
+        self.assertNotIn("alice", comment)
+        self.assertNotIn("not logged in", comment)
+        self.assertIn("not logged in as alice", log)
+
+    def test_failed_run_comment_omits_cli_stderr(self):
+        status, comment, log = self.run_with_fake_claude(
+            'echo "partial work"\necho "Error: crash reading /Users/alice/.claude/creds token=sk-abc" >&2\nexit 1\n')
+        self.assertEqual(status, "failed (exit 1)")
+        self.assertIn("partial work", comment)
+        self.assertNotIn("alice", comment)
+        self.assertNotIn("sk-abc", comment)
+        self.assertIn("sk-abc", log)
+
+    def test_early_rate_limit_line_is_reduced_to_reset_time(self):
+        # the rate-limit line sits before the last TAIL_LINES lines, so classify_output catches it
+        status, comment, log = self.run_with_fake_claude(
+            'echo "usage limit reached for alice@example.com resets 2:50pm (Asia/Tokyo)"\n'
+            'i=0; while [ $i -lt 40 ]; do echo "line $i"; i=$((i+1)); done\nexit 1\n')
+        self.assertEqual(status, "blocked (rate limit)")
+        self.assertIn("resets 2:50pm (Asia/Tokyo)", comment)
+        self.assertNotIn("alice", comment)
+        self.assertIn("alice", log)
+
+    def test_reset_time_keeps_only_time_and_zone(self):
+        self.assertEqual(harness.reset_time("You've hit your session limit · resets 2:50pm (Asia/Tokyo)"),
+                         "resets 2:50pm (Asia/Tokyo)")
+        self.assertEqual(harness.reset_time("error: 429 rate limit, resets at 17:10 JST"), "resets 17:10 (JST)")
+        self.assertEqual(harness.reset_time("quota exhausted for alice (/Users/alice)"), "")
+        self.assertEqual(harness.reset_time("usage limit; resets 2026-12-10T14:50:00+09:00"),
+                         "resets 2026-12-10T14:50:00+09:00")
+        self.assertEqual(harness.reset_time("resets 2026-12-10 14:50 for alice"), "")  # unparsed form: no time
+        self.assertEqual(harness.reset_time("resets 12/10 2:50pm"), "")
+        self.assertEqual(harness.reset_time("Limit hit. It resets 14:50."), "resets 14:50")
+
     def test_healthy_claude_never_probes_codex(self):
         status, _, cfg = self.run_contract("", claude=(0, "ok"))
         self.assertEqual(status, "done")
@@ -1097,7 +1178,8 @@ class FallbackRunTest(unittest.TestCase):
     def test_pinned_model_never_falls_back(self):
         status, said, _ = self.run_contract("model: claude-opus-5-5")
         self.assertEqual(status, "blocked (no route)")
-        self.assertIn("You've hit your session limit · resets 2:50pm (Asia/Tokyo)", said[-1])
+        self.assertIn("claude:claude-opus-5-5 unavailable (rate_limit), resets 2:50pm (Asia/Tokyo), retry after", said[-1])
+        self.assertNotIn("session limit", said[-1])  # raw CLI line stays in the local log
         self.assertNotIn("codex", said[-1].split("```")[0].replace("fallback", ""))
 
     def test_real_failure_does_not_fall_back(self):

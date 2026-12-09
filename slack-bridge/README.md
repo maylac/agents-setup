@@ -27,7 +27,7 @@ Acceptance:
 Time budget: 30m
 ```
 
-通常の実装は `agent: claude` で依頼します。既定の Claude 経路は Opus、Sonnet の順です。モデルを明示した例のような契約は、そのモデルに固定されます。別経路への移行も許すときは `fallback: allow` を明示します。
+通常の実装は `agent: claude` で依頼します。既定の Claude 経路は Opus、Sonnet の順です。モデルを明示した例のような契約は、そのモデルに固定されます。別経路への移行も許すときは `fallback: allow` を明示します。issue の結果コメントには、経路名、skip 理由、unavailable の種別、CLI の文言から抜き出した解除時刻（時刻とタイムゾーン名だけ）、bridge の再試行時刻だけを載せます。CLI の生エラー行と失敗時の stderr は、bridge のローカルログ（stderr）とクールダウンファイルにだけ残します。blocked のときは CLI の出力末尾を載せず、failed のときは stdout の末尾だけを載せます。
 
 bridge は Codex の起動直前に、設定された Codex CLI の `account/rateLimits/read` を照会します。有効な枠すべてで残量が 10% を超えるときに実行し、10% 以下、上限到達、計測不能のときは理由を記録して次の許可済み経路に進みます。10% は次の作業用に残す運用上の余裕です。明示的に Codex に固定した契約では、条件を満たさなければ `blocked` で返ります。Cursor は専用の読み取り経路です。
 
