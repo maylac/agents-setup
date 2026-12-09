@@ -13,7 +13,9 @@ Mac 側で実際に使う Codex CLI の app-server に `account/rateLimits/read`
 | Codex またはそのレビュアーが固定されている | 残量不足・不明なら理由を記録して待つ |
 | 独立レビューが必須 | 契約に合う別の担当に依頼する。別 harness の指定がある場合はそれも満たす。該当者がいなければレビュー待ちとする |
 
-残量プローブを含む版の bridge が導入済みなら、同じ実行環境で次の読み取り確認を使える。例の gpt-6-luna は実際に使うモデル名に置き換える。通常の終了コードは 0 が利用可、1 が見送り。コマンドやプローブが利用できない場合も残量不明として扱う。
+残量プローブを含む版の bridge が導入済みなら、次の読み取り確認を使える。照会するのは、実際に作業を起動する CLI・認証プロファイル（`CODEX_HOME`）・モデルと同じ組み合わせに限る。bridge 用と対話用で実行ファイルやプロファイルが異なり得るため、一方の結果で他方の可否を決めない。通常の終了コードは 0 が利用可、1 が見送り。コマンドやプローブが利用できない場合も残量不明として扱う。
+
+bridge の配車では、bridge と同じ実行環境（`BRIDGE_CODEX_BIN` と `CODEX_HOME`）で確認する。例の gpt-6-luna は契約で使うモデル名に置き換える。
 
 ```sh
 cd slack-bridge
@@ -24,6 +26,24 @@ import sys
 import harness
 
 reason = harness.codex_quota_block(os.environ.get("BRIDGE_CODEX_BIN", "codex"), model=sys.argv[1])
+print(reason or "Codex quota available")
+sys.exit(int(reason is not None))
+PY
+```
+
+対話セッションで `skills/cross-harness-collab/scripts/consult.py --target codex` を起動する前は、helper と同じシェル環境（同じ `CODEX_HOME`）で、helper と同じく PATH 上の `codex` を symlink 解決した実行ファイルを照会する。`BRIDGE_CODEX_BIN` は使わない。モデルは helper に渡すものと合わせる（既定は `--mode consult` が gpt-6-astra、`--mode work` が gpt-6-luna、`--model` 指定時はその値）。
+
+```sh
+cd slack-bridge
+python3 - gpt-6-astra <<'PY'
+import shutil
+import sys
+from pathlib import Path
+
+import harness
+
+cli = shutil.which("codex")
+reason = harness.codex_quota_block(str(Path(cli).resolve()), model=sys.argv[1]) if cli else "codex CLI is not installed"
 print(reason or "Codex quota available")
 sys.exit(int(reason is not None))
 PY
