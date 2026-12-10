@@ -198,6 +198,21 @@ async function main() {
       log("ffprobe", findFfprobe() || "MISSING");
       log("browser", findBrowser() || "(HyperFrames default)");
       log("hyperframes", existsSync(hyperframesBin()) ? hyperframesBin() : "MISSING");
+      // A linked node_modules from an older batch can hold versions the lock has moved past.
+      const lock = JSON.parse(readFileSync(join(HERE, "package-lock.json"), "utf8"));
+      let drift = 0;
+      for (const [path, meta] of Object.entries(lock.packages)) {
+        if (!path || meta.link) continue;
+        const pkg = join(HERE, path, "package.json");
+        if (!existsSync(pkg)) {
+          if (!meta.optional) { log("lock   MISSING", path, meta.version); drift++; }
+          continue;
+        }
+        const version = JSON.parse(readFileSync(pkg, "utf8")).version;
+        if (version !== meta.version) { log("lock   DRIFT", path, version, "!= locked", meta.version); drift++; }
+      }
+      log("lock   ", drift ? `${drift} mismatch(es): run npm ci in an unlinked node_modules` : "node_modules matches package-lock.json");
+      if (drift) process.exitCode = 1;
       return;
     }
     case "probe": {
