@@ -177,19 +177,22 @@ def check_permissions(f: Findings) -> None:
     f.note(sec, "許可プロンプト削減の定例は公式 /fewer-permission-prompts を使う")
 
 
-def _tracked_basenames(repo: str) -> set[str]:
+def _tracked_by_basename(repo: str) -> dict[str, list[str]]:
     try:
         out = subprocess.run(["git", "-C", repo, "ls-files"], capture_output=True, text=True, timeout=10).stdout
     except (OSError, subprocess.SubprocessError):
-        return set()
-    return {os.path.basename(line) for line in out.splitlines()}
+        return {}
+    tracked: dict[str, list[str]] = {}
+    for line in out.splitlines():
+        tracked.setdefault(os.path.basename(line), []).append(line)
+    return tracked
 
 
 def check_claude_md(f: Findings) -> None:
     """①系統5: CLAUDE.md/rules — 参照パスの実在・行数予算"""
     sec = "claude-md"
     token_re = re.compile(r"`([^`\n]+)`")
-    tracked: set[str] | None = None
+    tracked: dict[str, list[str]] | None = None
     for label, path, base in CLAUDE_MD_TARGETS:
         if not os.path.exists(path):
             f.warn(sec, f"{label} が無い: {path}")
@@ -212,10 +215,12 @@ def check_claude_md(f: Findings) -> None:
             if any(os.path.exists(c) for c in candidates):
                 continue
             if "/" not in cand:
-                # `doctor.py` のようなファイル名だけの言及は、agents-setup のどこかにあればOK
+                # `doctor.py` のようなファイル名だけの言及は、agents-setup の追跡ファイルに同名がちょうど1件あり
+                # ディスク上にも実在すればOK (同名が複数あると、どれを指すか決まらないので実在扱いにしない)
                 if tracked is None:
-                    tracked = _tracked_basenames(AGENTS_SETUP)
-                if cand in tracked:
+                    tracked = _tracked_by_basename(AGENTS_SETUP)
+                matches = tracked.get(cand, [])
+                if len(matches) == 1 and os.path.exists(os.path.join(AGENTS_SETUP, matches[0])):
                     continue
             f.warn(sec, f"{label} が参照するパスが実在しない: {cand}")
     if os.path.exists(LESSONS_MD):
