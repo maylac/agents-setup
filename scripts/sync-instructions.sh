@@ -30,7 +30,7 @@ render_soul() {
 
 emit() { # $1=renderer $2=dest
   local tmp
-  tmp="$(mktemp)"
+  tmp="$(mktemp "${TMPDIR:-/tmp}/sync-instructions.XXXXXX")"
   "$1" >"$tmp"
   if [ -e "$2" ] && cmp -s "$tmp" "$2"; then
     echo "unchanged: $2"

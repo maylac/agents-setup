@@ -8,7 +8,7 @@ NODE="$(command -v node)"
   exit 77
 }
 
-TEST_TMP="$(mktemp -d)"
+TEST_TMP="$(mktemp -d "${TMPDIR:-/tmp}/quota-guard.XXXXXX")"
 DB="$TEST_TMP/quota-fixture.sqlite"
 SHIM="$TEST_TMP/better-sqlite3-shim.mjs"
 cleanup() {
