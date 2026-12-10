@@ -649,6 +649,30 @@ def _block_resume(cfg, num, message):
     gh("issue", "close", num, "-R", cfg["github_repo"])
 
 
+def describe_poll_error(exc):
+    """One log line that says which command failed and why, without its arguments.
+
+    Arguments can carry issue bodies (--body), so only the program and its leading
+    subcommand words are named, plus the first line of the command's stderr.
+    """
+    name = type(exc).__name__
+    if not isinstance(exc, subprocess.SubprocessError):
+        return name
+    cmd = exc.cmd if isinstance(exc.cmd, (list, tuple)) else str(exc.cmd or "").split()[:1]
+    words = [os.path.basename(str(cmd[0]))] if cmd else []
+    for arg in cmd[1:3]:
+        arg = str(arg)
+        if arg.startswith("-") or not re.fullmatch(r"[a-z][a-z-]*", arg):
+            break
+        words.append(arg)
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return "%s after %s seconds: %s" % (name, exc.timeout, " ".join(words))
+    detail = "%s: %s exit %s" % (name, " ".join(words), getattr(exc, "returncode", "?"))
+    stderr = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+    first = next((line.strip() for line in stderr.splitlines() if line.strip()), "")
+    return detail + (": " + first[:200] if first else "")
+
+
 def main():
     cfg = load_config()
     poll = poll_github_once if cfg["transport"] == "github" else poll_once
@@ -656,11 +680,8 @@ def main():
         try:
             poll(cfg)
         except Exception as exc:  # keep the daemon alive; launchd logs stderr
-            if isinstance(exc, subprocess.TimeoutExpired):
-                print("slack-bridge: %s after %s seconds" %
-                      (type(exc).__name__, exc.timeout), file=sys.stderr, flush=True)
-            else:
-                print("slack-bridge: %s" % type(exc).__name__, file=sys.stderr, flush=True)
+            print("slack-bridge: %s %s" % (time.strftime("%Y-%m-%dT%H:%M:%S%z"), describe_poll_error(exc)),
+                  file=sys.stderr, flush=True)
         time.sleep(cfg["interval"])
 
 
