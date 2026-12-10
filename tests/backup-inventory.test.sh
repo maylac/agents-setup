@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-trial="$(mktemp -d)"
+trial="$(mktemp -d "${TMPDIR:-/tmp}/backup-inventory.XXXXXX")"
 trap 'rm -rf "$trial"' EXIT
 repo="$trial/repo"
 mkdir -p "$repo/scripts" "$repo/manifests" "$repo/skills/one" "$repo/skills/.scratch" "$trial/home"
