@@ -1,13 +1,13 @@
 ---
 name: cross-harness-collab
-description: Split normal actionable work with the other harness (Claude or Codex) by dispatching one bounded, owned-path work subtask, or get one read-only peer judgment. Use by default whenever a task admits a useful division; keep only tiny or indivisible tasks local.
+description: Delegate one bounded owned-path task or request read-only judgment when a task needs another harness. Check Codex capacity before selecting it for fallback, independent review, or an explicit request.
 ---
 
 # Cross-harness collaboration
 
-Use this by default for normal actionable tasks that admit a useful division: assign at least one bounded subtask to the other harness while you advance an independent part. Do not wait for ambiguity, failures, or risky review; the priority is using both harnesses' available capacity to make progress, not minimizing invocations. Keep truly tiny or indivisible tasks and simple answers local. Honor explicit model choices and opt-outs.
+Claude is the default for ordinary work, including divisible tasks. Use this skill when a task needs the other harness for fallback, an independent review, or an explicit request. Before invoking `--target codex`, apply the Codex quota check in `~/AGENTS.md`. The caller makes this check before launching the helper, against the same Codex CLI the helper runs (`codex` on PATH, symlinks resolved), the same `CODEX_HOME`, and the model passed to the helper; a bridge-side reading does not apply (`agents-setup/docs/post-pro-harness-routing.md`). Skip Codex when the reading is unknown or any applicable window has 10% or less remaining. If Codex was pinned, report the block. If review is required, choose a permitted independent reviewer or leave the review pending.
 
-The main session owns planning, integration, and final decisions. Within Codex, Luna executes and Astra judges; Claude execution defaults to Opus 5.5 at medium effort. Default to one external worker with explicit disjoint file ownership and acceptance checks. Do not duplicate work between owner and worker. Task authorization covers bounded local edits and tests, not unrelated external side effects.
+The main session owns planning, integration, and final decisions. Within Codex, Luna executes and Astra judges; Claude execution defaults to Opus 5.5 at medium effort. When splitting work, use one external worker with explicit disjoint file ownership and acceptance checks. Do not duplicate work between owner and worker. Task authorization covers bounded local edits and tests, not unrelated external side effects.
 
 ## Modes
 
