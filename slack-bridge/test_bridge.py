@@ -574,6 +574,8 @@ class RoutingTest(unittest.TestCase):
     def test_plan_routes_default_and_pinned(self):
         pol = self.cfg["policy"]
         self.assertEqual([r[0] for r in harness.plan_routes(pol, {"agent": "claude"})], ["claude", "claude", "codex", "grok"])
+        self.assertEqual([r[0] for r in harness.plan_routes(pol, {"agent": "agy"})], ["agy", "claude", "codex", "grok"])
+        self.assertEqual([r[0] for r in harness.plan_routes(pol, {"agent": "grok"})], ["grok", "claude", "codex"])
         self.assertEqual(harness.plan_routes(pol, {"agent": "claude", "model": "x"}), [("claude", "x")])
         self.assertEqual(len(harness.plan_routes(pol, {"agent": "claude", "fallback": "off"})), 1)
         self.assertEqual(harness.plan_routes(pol, {"agent": "claude", "model": "x", "fallback": "allow"})[0], ("claude", "x"))
@@ -834,6 +836,160 @@ raise SystemExit(%d)
             self.assertIsNone(c.active(("claude", "m")))
 
 
+def codex_snapshot(used=20):
+    return {"limitId": "codex", "primary": {"usedPercent": used, "windowDurationMins": 10080,
+                                           "resetsAt": int(time.time()) + 600},
+            "secondary": None, "spendControlReached": False, "rateLimitReachedType": None,
+            "individualLimit": None}
+
+
+def write_fake_codex(path, result):
+    path = Path(path)
+    path.write_text("""#!/usr/bin/env python3
+import json, os, sys, time
+from pathlib import Path
+log = Path(__file__).with_suffix(".calls")
+def record(text):
+    with log.open("a") as f:
+        print(text, file=f)
+if sys.argv[1] == "exec":
+    record("exec")
+    print("codex ok")
+    sys.exit(0)
+assert sys.argv[1:] == ["app-server", "--stdio"]
+assert os.getcwd() == "/"
+assert "GH_TOKEN" not in os.environ
+for method in ("initialize", "initialized", "account/rateLimits/read"):
+    request = json.loads(sys.stdin.readline())
+    assert request["method"] == method
+    record(method)
+    if method == "initialize":
+        print(json.dumps({"method": "notification", "params": {}}), flush=True)
+        print(json.dumps({"id": request["id"], "result": {"userAgent": "fake"}}), flush=True)
+    if method == "account/rateLimits/read":
+        assert request["params"] == {}
+        wire = json.dumps({"id": request["id"], "result": %r})
+        print(wire[:12], end="", flush=True)
+        time.sleep(0.01)
+        print(wire[12:], flush=True)
+""" % result, encoding="utf-8")
+    path.chmod(0o755)
+
+
+class CodexQuotaTest(unittest.TestCase):
+    def test_single_and_multiple_windows_and_unrelated_pools(self):
+        snapshot = codex_snapshot(89)
+        result = {"ordinaryUsageAllowed": True, "rateLimits": snapshot,
+                  "rateLimitsByLimitId": {"codex": snapshot.copy(), "unrelated": codex_snapshot(100)}}
+        now = time.time()
+        self.assertIsNone(harness.quota_block_from_result(result, now))
+        result["rateLimitsByLimitId"]["codex"]["secondary"] = dict(snapshot["primary"], usedPercent=90)
+        self.assertIn("10% remaining", harness.quota_block_from_result(result, now))
+
+    def test_individual_limit_and_new_metadata(self):
+        now = time.time()
+        for remaining in (0, 10, 11, 100):
+            with self.subTest(remaining=remaining):
+                cap = {"remainingPercent": remaining, "resetsAt": int(now) + 60, "limit": "10", "used": "2"}
+                snapshot = dict(codex_snapshot(), individualLimit=cap, displayMetadata={"label": "ordinary"})
+                result = {"ordinaryUsageAllowed": True, "rateLimits": snapshot}
+                if remaining > 10:
+                    self.assertIsNone(harness.quota_block_from_result(result, now))
+                else:
+                    self.assertIn("%d%% remaining" % remaining, harness.quota_block_from_result(result, now))
+        for cap in ({"remainingPercent": 100, "resetsAt": int(now)},
+                    {"remainingPercent": True, "resetsAt": int(now) + 60},
+                    {"remainingPercent": 101, "resetsAt": int(now) + 60}):
+            with self.subTest(cap=cap):
+                result = {"ordinaryUsageAllowed": True, "rateLimits": dict(codex_snapshot(), individualLimit=cap)}
+                self.assertIn("invalid or stale", harness.quota_block_from_result(result, now))
+
+    def test_selected_model_pool_and_alias_base_model(self):
+        alias = dict(codex_snapshot(100), limitId="alias", normalModelSlug="base")
+        for pool_key in ("alias", "pool-id-for-alias"):
+            with self.subTest(pool_key=pool_key):
+                result = {"ordinaryUsageAllowed": True, "rateLimits": codex_snapshot(),
+                          "rateLimitsByLimitId": {pool_key: alias}}
+                self.assertIn("0% remaining", harness.quota_block_from_result(result, time.time(), "alias"))
+                self.assertIsNone(harness.quota_block_from_result(result, time.time(), "base"))
+                self.assertIsNone(harness.quota_block_from_result(result, time.time()))
+        keyed = {"ordinaryUsageAllowed": True, "rateLimits": codex_snapshot(),
+                 "rateLimitsByLimitId": {"selected": dict(codex_snapshot(95), limitId=None)}}
+        self.assertIn("5% remaining", harness.quota_block_from_result(keyed, time.time(), "selected"))
+
+    def test_missing_stale_invalid_or_restricted_quota_blocks(self):
+        snapshot = codex_snapshot()
+        window = snapshot["primary"]
+        result = {"ordinaryUsageAllowed": True, "rateLimits": snapshot}
+        now = time.time()
+        for patch in ({"primary": None}, {"primary": dict(window, usedPercent=True)},
+                      {"primary": dict(window, usedPercent=101)}, {"primary": dict(window, usedPercent=-1)},
+                      {"primary": dict(window, usedPercent="20")}, {"primary": dict(window, resetsAt=int(now))},
+                      {"secondary": {}}, {"primary": dict(window, windowDurationMins=0)},
+                      {"tertiary": window}, {"spendControlReached": True}, {"rateLimitReachedType": "other"},
+                      {"individualLimit": {}}, {"limitId": "unrelated"}):
+            with self.subTest(patch=patch):
+                self.assertTrue(harness.quota_block_from_result(dict(result, rateLimits=dict(snapshot, **patch)), now))
+        for patch in ({"ordinaryUsageAllowed": False}, {"ordinaryUsageAllowed": None},
+                      {"rateLimits": None, "rateLimitsByLimitId": {"codex": snapshot}},
+                      {"rateLimitsByLimitId": []}, {"rateLimitsByLimitId": {"codex": None}},
+                      {"rateLimits": {"credits": {"unlimited": True}}}):
+            with self.subTest(patch=patch):
+                self.assertTrue(harness.quota_block_from_result(dict(result, **patch), now))
+
+    def test_failed_protocol_never_discloses_raw_output(self):
+        with tempfile.TemporaryDirectory() as d:
+            binary = Path(d) / "codex"
+            for line in ("not JSON with private text", '[1,2]', '{"id":1,"error":{"message":"private"}}'):
+                with self.subTest(line=line):
+                    binary.write_text("#!/bin/sh\necho " + shlex.quote(line) + "\n", encoding="utf-8")
+                    binary.chmod(0o755)
+                    reason = harness.codex_quota_block(str(binary))
+                    self.assertIn("unavailable", reason)
+                    self.assertNotIn("private", reason)
+            self.assertIn("unavailable", harness.codex_quota_block(str(binary) + ".missing"))
+
+    def test_rate_limit_rpc_error_after_successful_initialize(self):
+        with tempfile.TemporaryDirectory() as d:
+            binary = Path(d) / "codex"
+            binary.write_text("""#!/bin/sh
+read -r initialize
+echo '{"id":1,"result":{}}'
+read -r initialized
+read -r request
+echo '{"method":"account/rateLimits/updated","params":{}}'
+echo '{"id":2,"error":{"message":"private"}}'
+""", encoding="utf-8")
+            binary.chmod(0o755)
+            reason = harness.codex_quota_block(str(binary))
+            self.assertIn("unavailable", reason)
+            self.assertNotIn("private", reason)
+
+    def test_every_attempt_reads_fresh_limits_with_fragmented_replies(self):
+        with tempfile.TemporaryDirectory() as d:
+            binary = Path(d) / "codex"
+            for used in (89, 90):
+                write_fake_codex(binary, {"ordinaryUsageAllowed": True, "rateLimits": codex_snapshot(used)})
+                reason = harness.codex_quota_block(str(binary))
+                if used == 89:
+                    self.assertIsNone(reason)
+                else:
+                    self.assertIn("10% remaining", reason)
+            methods = binary.with_suffix(".calls").read_text().splitlines()
+            self.assertEqual(methods, ["initialize", "initialized", "account/rateLimits/read"] * 2)
+
+    def test_partial_pipe_times_out_and_wrapper_child_is_stopped(self):
+        with tempfile.TemporaryDirectory() as d:
+            binary = Path(d) / "codex"
+            leaked = Path(d) / "child-survived"
+            binary.write_text("#!/bin/sh\n(sleep 0.5; touch " + shlex.quote(str(leaked)) + ") &\n"
+                              "printf '{'\nwait\n", encoding="utf-8")
+            binary.chmod(0o755)
+            self.assertIn("timed out", harness.codex_quota_block(str(binary), timeout=0.10))
+            time.sleep(0.6)
+            self.assertFalse(leaked.exists())
+
+
 class FallbackRunTest(unittest.TestCase):
     """End-to-end run_task with fake agent binaries on PATH."""
 
@@ -843,8 +999,11 @@ class FallbackRunTest(unittest.TestCase):
             f.write("#!/bin/sh\necho %s\nexit %d\n" % (shlex.quote(text), code))
         os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
 
-    def run_contract(self, header, claude=(1, "You've hit your session limit · resets 2:50pm (Asia/Tokyo)")):
-        d = tempfile.mkdtemp()
+    def run_contract(self, header, claude=(1, "You've hit your session limit · resets 2:50pm (Asia/Tokyo)"),
+                     agent="claude", quota_used=20):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        d = directory.name
         repo = os.path.join(d, "repo")
         os.makedirs(repo)
         for cmd in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i"]):
@@ -852,14 +1011,15 @@ class FallbackRunTest(unittest.TestCase):
         bin_dir = os.path.join(d, "bin")
         os.makedirs(bin_dir)
         self.fake(bin_dir, "claude", *claude)
-        self.fake(bin_dir, "codex", 0, "codex ok")
+        write_fake_codex(os.path.join(bin_dir, "codex"),
+                         {"ordinaryUsageAllowed": True, "rateLimits": codex_snapshot(quota_used)})
         cfg = bridge.load_config(dict(ENV, BRIDGE_ALLOWED_REPOS=repo, BRIDGE_WORKTREE_DIR=os.path.join(d, "wt"),
                                       BRIDGE_COOLDOWN_FILE=os.path.join(d, "cd.json")))
         old = os.environ["PATH"]
         os.environ["PATH"] = bin_dir + os.pathsep + old
         self.addCleanup(os.environ.__setitem__, "PATH", old)
         said = []
-        status = bridge.run_task(cfg, "agent: claude\nrepo: %s\n%s\n\ndo it" % (repo, header), "t1", said.append)
+        status = bridge.run_task(cfg, "agent: %s\nrepo: %s\n%s\n\ndo it" % (agent, repo, header), "t1", said.append)
         return status, said, cfg
 
     def test_rate_limited_claude_falls_back_visibly(self):
@@ -870,6 +1030,69 @@ class FallbackRunTest(unittest.TestCase):
         self.assertIn("ran codex:gpt-6-luna", said[-1])
         # the cooldown means a second task skips the dead routes without running them
         self.assertTrue(harness.Cooldowns(cfg["cooldowns"]).active(("claude", "claude-opus-5-5")))
+
+    def test_reserve_blocks_pinned_codex_without_invoking_agent(self):
+        for header in ("fallback: off", "model: explicit"):
+            with self.subTest(header=header):
+                status, said, cfg = self.run_contract(header, agent="codex", quota_used=90)
+                self.assertEqual(status, "blocked (no route)")
+                self.assertIn("10% remaining", said[-1])
+                self.assertFalse(cfg["_last_run_invoked"])
+                calls = Path(cfg["worktrees"]).parent / "bin/codex.calls"
+                self.assertEqual(calls.read_text().splitlines(), ["initialize", "initialized", "account/rateLimits/read"])
+
+    def test_quota_skip_visible_when_claude_requires_approval(self):
+        status, said, _ = self.run_contract("", agent="codex", quota_used=100, claude=(0, "NEEDS-APPROVAL: reboot"))
+        self.assertEqual(status, "needs-approval")
+        marker = next(item for item in said if item.startswith("NEEDS-APPROVAL:"))
+        self.assertIn("0% remaining", marker)
+        self.assertIn("ran claude:claude-sonnet-5-5", marker)
+
+    def test_approval_marker_omits_raw_cli_error_of_earlier_route(self):
+        # opus fails with a raw auth line naming an account and a local path; sonnet asks for approval
+        raw = "Error: not logged in as alice@example.com (/Users/alice/.claude/creds)"
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        d = directory.name
+        repo = os.path.join(d, "repo")
+        os.makedirs(repo)
+        for cmd in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i"]):
+            subprocess.run(["git", "-C", repo] + cmd, check=True)
+        bin_dir = os.path.join(d, "bin")
+        os.makedirs(bin_dir)
+        claude = os.path.join(bin_dir, "claude")
+        with open(claude, "w") as f:
+            f.write('#!/bin/sh\ncase "$*" in *opus*) echo %s; exit 1;; esac\necho "NEEDS-APPROVAL: reboot"\n'
+                    % shlex.quote(raw))
+        os.chmod(claude, 0o755)
+        cfg = bridge.load_config(dict(ENV, BRIDGE_ALLOWED_REPOS=repo, BRIDGE_WORKTREE_DIR=os.path.join(d, "wt"),
+                                      BRIDGE_COOLDOWN_FILE=os.path.join(d, "cd.json")))
+        old = os.environ["PATH"]
+        os.environ["PATH"] = bin_dir + os.pathsep + old
+        self.addCleanup(os.environ.__setitem__, "PATH", old)
+        said = []
+        status = bridge.run_task(cfg, "agent: claude\nrepo: %s\n\ndo it" % repo, "t1", said.append)
+        self.assertEqual(status, "needs-approval")
+        marker = next(item for item in said if item.startswith("NEEDS-APPROVAL:"))
+        self.assertIn("claude:claude-opus-5-5 unavailable (auth)", marker)
+        self.assertIn("ran claude:claude-sonnet-5-5", marker)
+        self.assertNotIn("alice", marker)
+        self.assertNotIn("not logged in", marker)
+
+    def test_healthy_claude_never_probes_codex(self):
+        status, _, cfg = self.run_contract("", claude=(0, "ok"))
+        self.assertEqual(status, "done")
+        self.assertFalse((Path(cfg["worktrees"]).parent / "bin/codex.calls").exists())
+
+    def test_codex_cooldown_skips_the_quota_probe(self):
+        _, _, cfg = self.run_contract("", claude=(0, "ok"))
+        harness.Cooldowns(cfg["cooldowns"]).mark(("codex", "gpt-6-luna"), "rate_limit", 60)
+        repo, = cfg["repos"]
+        said = []
+        status = bridge.run_task(cfg, "agent: codex\nfallback: off\nrepo: %s\n\nwork" % repo, "t2", said.append)
+        self.assertEqual(status, "blocked (no route)")
+        self.assertIn("rate_limit until", said[-1])
+        self.assertFalse((Path(cfg["worktrees"]).parent / "bin/codex.calls").exists())
 
     def test_pinned_model_never_falls_back(self):
         status, said, _ = self.run_contract("model: claude-opus-5-5")
