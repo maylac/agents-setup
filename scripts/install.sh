@@ -113,7 +113,7 @@ compare_materialized_file() {
     return 0
   fi
 
-  tmp="$(mktemp)"
+  tmp="$(mktemp "${TMPDIR:-/tmp}/install.XXXXXX")"
   materialize_home "$src" > "$tmp"
   if cmp -s "$tmp" "$dest"; then
     printf 'same materialized: %s\n' "$dest"
@@ -186,7 +186,7 @@ apply_materialized_file() {
   local label="$3"
   local tmp
 
-  tmp="$(mktemp)"
+  tmp="$(mktemp "${TMPDIR:-/tmp}/install.XXXXXX")"
   materialize_home "$src" > "$tmp"
 
   if [ -e "$dest" ] && cmp -s "$tmp" "$dest"; then

@@ -60,7 +60,7 @@ expect_materialized_same() {
   local dest="$2"
   local label="$3"
   local tmp
-  tmp="$(mktemp)"
+  tmp="$(mktemp "${TMPDIR:-/tmp}/audit-sync.XXXXXX")"
   materialize_home "$src" > "$tmp"
   if cmp -s "$tmp" "$dest"; then
     ok "$label"
@@ -75,8 +75,8 @@ expect_portable_codex_hooks() {
   local dest="$2"
   local label="$3"
   local expected filtered_live
-  expected="$(mktemp)"
-  filtered_live="$(mktemp)"
+  expected="$(mktemp "${TMPDIR:-/tmp}/audit-sync.XXXXXX")"
+  filtered_live="$(mktemp "${TMPDIR:-/tmp}/audit-sync.XXXXXX")"
   materialize_home "$src" | jq -S . > "$expected"
   jq -f "$ROOT/scripts/portable-codex-hooks.jq" "$dest" | jq -S '
     .hooks |= with_entries(
