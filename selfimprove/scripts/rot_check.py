@@ -22,8 +22,8 @@ import sys
 HOME = os.path.expanduser("~")
 CANON_SKILLS = os.path.join(HOME, ".agents", "skills")
 MIRROR_DIRS = [os.path.join(HOME, ".claude", "skills"), os.path.join(HOME, ".codex", "skills")]
-# auto-memoryのプロジェクトdir名はcwdパスの / を - に置換したもの (HOME直下セッションが対象)
-MEMORY_DIR = os.path.join(HOME, ".claude", "projects", HOME.replace(os.sep, "-"), "memory")
+# auto-memoryは projects/<cwdパスの / を - に置換した名前>/memory にセッションのcwdごとにできる
+PROJECTS_DIR = os.path.join(HOME, ".claude", "projects")
 SETTINGS_JSON = os.path.join(HOME, ".claude", "settings.json")
 CLAUDE_JSON = os.path.join(HOME, ".claude.json")
 HOOKS_DIR = os.path.join(HOME, ".claude", "hooks")
@@ -106,25 +106,39 @@ def check_skills(f: Findings) -> None:
 def check_memory(f: Findings) -> None:
     """①系統2: auto-memory — 索引と実体の不整合・陳腐化projectメモリ"""
     sec = "memory"
-    index = os.path.join(MEMORY_DIR, "MEMORY.md")
+    dirs = sorted(
+        os.path.join(PROJECTS_DIR, d, "memory")
+        for d in (os.listdir(PROJECTS_DIR) if os.path.isdir(PROJECTS_DIR) else [])
+        if os.path.isdir(os.path.join(PROJECTS_DIR, d, "memory"))
+    )
+    if not dirs:
+        f.warn(sec, f"auto-memory のディレクトリが1つも無い: {PROJECTS_DIR}/*/memory")
+    for memory_dir in dirs:
+        _check_memory_dir(f, sec, memory_dir)
+
+
+def _check_memory_dir(f: Findings, sec: str, memory_dir: str) -> None:
+    label = os.path.basename(os.path.dirname(memory_dir))
+    actual = {n for n in os.listdir(memory_dir) if n.endswith(".md") and n != "MEMORY.md"}
+    index = os.path.join(memory_dir, "MEMORY.md")
     if not os.path.exists(index):
-        f.warn(sec, f"MEMORY.md が無い: {index}")
+        if actual:
+            f.warn(sec, f"MEMORY.md が無い: {index}")
         return
     text = read(index)
     linked = set(re.findall(r"\]\(([\w\-.]+\.md)\)", text))
-    actual = {n for n in os.listdir(MEMORY_DIR) if n.endswith(".md") and n != "MEMORY.md"}
     for name in sorted(linked - actual):
-        f.warn(sec, f"MEMORY.md が指すファイルが無い: {name}")
+        f.warn(sec, f"{label}: MEMORY.md が指すファイルが無い: {name}")
     for name in sorted(actual - linked):
-        f.warn(sec, f"索引に載っていないメモリ: {name}")
+        f.warn(sec, f"{label}: 索引に載っていないメモリ: {name}")
     now = dt.datetime.now().timestamp()
     for name in sorted(actual):
-        p = os.path.join(MEMORY_DIR, name)
+        p = os.path.join(memory_dir, name)
         if "type: project" not in read(p):
             continue
         age_days = (now - os.path.getmtime(p)) / 86400
         if age_days > PROJECT_MEMORY_STALE_DAYS:
-            f.note(sec, f"{name}: projectメモリが{int(age_days)}日未更新 — supersede判定候補")
+            f.note(sec, f"{label}/{name}: projectメモリが{int(age_days)}日未更新 — supersede判定候補")
 
 
 def _home_paths_in(cmd: str) -> list[str]:
