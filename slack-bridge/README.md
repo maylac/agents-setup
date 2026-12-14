@@ -27,6 +27,10 @@ Acceptance:
 Time budget: 30m
 ```
 
+通常の実装は `agent: claude` で依頼します。既定の Claude 経路は Opus、Sonnet の順です。モデルを明示した例のような契約は、そのモデルに固定されます。別経路への移行も許すときは `fallback: allow` を明示します。
+
+bridge は Codex の起動直前に、設定された Codex CLI の `account/rateLimits/read` を照会します。有効な枠すべてで残量が 10% を超えるときに実行し、10% 以下、上限到達、計測不能のときは理由を記録して次の許可済み経路に進みます。10% は次の作業用に残す運用上の余裕です。明示的に Codex に固定した契約では、条件を満たさなければ `blocked` で返ります。Cursor は専用の読み取り経路です。
+
 パス内の `<user>` は Mac mini の実際のユーザー名に置き換えます。`cursor` は本統合に必要な読み取り専用レビュー route です。実 CLI と認証を確認するまでは無効のままにし、確認後に有効化します。Cursor に実装や修正を委任しません。bridge は Cursor CLI の help が読み取り専用の `--mode ask` を示さない場合も拒否します。対話セッションからの利用と Issue 契約は [Cursor チーム連携](../docs/cursor-team.md) を参照してください。設定例は [Grok Bot 導入ガイド](../docs/grok-bot/README.md) を参照してください。
 
 ## 動作と結果確認

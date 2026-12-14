@@ -239,12 +239,20 @@ def run_task(cfg, text, task_id, say, existing_workdir=None):
             return "failed (worktree)"
     cool = harness.Cooldowns(cfg["cooldowns"])
     trail, status, detail, output, used = [], "blocked (no route)", "", "", None
+    public_trail = []  # trail without raw CLI output, for the approval marker
     for route in routes:
         active = cool.active(route)
         if active:
             trail.append("skip %s: %s until %s" % (harness.route_id(route), active["kind"],
                                                   time.strftime("%H:%M", time.localtime(active["until"]))))
+            public_trail.append(trail[-1])
             continue
+        if route[0] == "codex":
+            reason = harness.codex_quota_block(cfg["codex_bin"], model=route[1])
+            if reason:
+                trail.append("skip %s: %s" % (harness.route_id(route), reason))
+                public_trail.append(trail[-1])
+                continue
         if used and not existing_workdir:  # never reset a dirty approval worktree
             subprocess.run(["git", "-C", workdir, "reset", "--hard", "-q", "HEAD"], capture_output=True)
             subprocess.run(["git", "-C", workdir, "clean", "-fdq"], capture_output=True)
@@ -272,6 +280,7 @@ def run_task(cfg, text, task_id, say, existing_workdir=None):
         if kind:
             cool.mark(route, kind[0], cfg["policy"]["cooldown"][kind[0]], kind[1])
             trail.append("%s unavailable (%s): %s" % (harness.route_id(route), kind[0], kind[1]))
+            public_trail.append("%s unavailable (%s)" % (harness.route_id(route), kind[0]))
             status, detail = "blocked (no route)", kind[1]
             if existing_workdir:
                 break
@@ -285,7 +294,9 @@ def run_task(cfg, text, task_id, say, existing_workdir=None):
         route_note = "route: %s\n" % " -> ".join(trail + ["ran %s" % harness.route_id(used)])
     tail = output[-(REPLY_LIMIT - 300):]
     if status == "needs-approval":
-        say("NEEDS-APPROVAL: %s\nworktree: %s\nbranch: %s" % (detail, workdir, name))
+        if public_trail:
+            route_note = "route: %s\n" % " -> ".join(public_trail + ["ran %s" % harness.route_id(used)])
+        say(("NEEDS-APPROVAL: %s\nworktree: %s\nbranch: %s\n%s" % (detail, workdir, name, route_note)).rstrip("\n"))
         say("Agent stopped for approval; output follows:\n```\n%s\n```" % tail)
     else:
         cleanup = finish_worktree(repo, workdir, cfg["worktrees"])

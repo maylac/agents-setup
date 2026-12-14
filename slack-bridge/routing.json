@@ -2,8 +2,8 @@
   "chains": {
     "claude": ["claude:claude-opus-5-5", "claude:claude-sonnet-5-5", "codex:gpt-6-luna", "grok"],
     "codex": ["codex:gpt-6-luna", "claude:claude-sonnet-5-5", "grok"],
-    "agy": ["agy:Gemini 3.5 Flash (Low)", "codex:gpt-6-luna", "claude:claude-sonnet-5-5", "grok"],
-    "grok": ["grok", "codex:gpt-6-luna", "claude:claude-sonnet-5-5"],
+    "agy": ["agy:Gemini 3.5 Flash (Low)", "claude:claude-sonnet-5-5", "codex:gpt-6-luna", "grok"],
+    "grok": ["grok", "claude:claude-sonnet-5-5", "codex:gpt-6-luna"],
     "cursor": ["cursor"]
   },
   "cooldown_seconds": {
