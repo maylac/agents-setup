@@ -85,9 +85,9 @@ GET https://toyotajp.udemy.com/api-2.0/organizations/199704/search-courses/v2/?q
 
 ---
 
-## Step 2: 学習資産生成（Codexが直接実施）
+## Step 2: 学習資産生成
 
-収集した `transcripts/*.md` を1ファイルずつ読み込み、以下フォーマットで `learning-assets/` に保存する。
+通常は Claude が担当する。Codex を指定した場合は `~/AGENTS.md` の残量条件を確認してから実行する。収集した `transcripts/*.md` を1ファイルずつ読み込み、以下フォーマットで `learning-assets/` に保存する。
 
 ### 出力フォーマット
 

@@ -5,7 +5,7 @@
 - Home-wide principles and safety rules are single-sourced in `~/AGENTS.md` and loaded through the `~/CLAUDE.md` symlink. Claude Code's project `AGENTS.md` loading depends on the active version and memory mode; check the loaded instructions and explicitly read the applicable project `AGENTS.md` if it is absent. If cwd is outside `$HOME` (for example, a temp worktree), read `~/AGENTS.md` before side-effectful work.
 - When the active session supports plan mode, use it for ambiguous requirements, architectural work, or decisions that need user review before edits. For ordinary multi-step work, state a brief plan and proceed. For bug reports, inspect evidence, fix the root cause, and verify without unnecessary hand-holding.
 - Route recurring workflow lessons through the `self-improve` skill. Technical solutions that required a real pivot go through `extract-approach`.
-- Follow shared model-routing and cross-harness collaboration policy in `~/AGENTS.md`. In Claude Code, see the Claude agent and performance rules for native routing and bounded delegation. For Codex, follow Astra/Luna routing.
+- Follow shared model-routing and cross-harness collaboration policy in `~/AGENTS.md`. In Claude Code, see the Claude agent and performance rules for native routing and bounded delegation. Check Codex quota there before any Codex dispatch.
 
 # Design Quality
 
@@ -17,7 +17,7 @@ Use auto-memory proactively, but verify paths, names, and state against current 
 
 # Model Routing
 
-Use Claude's configured model for Claude-owned execution; the current main-session default is Opus 5.5 at medium effort unless the user chooses otherwise. Use one high-effort Opus review for a material risky change; reserve xhigh for exceptional tasks. Fable agents are opt-in. For ordinary actionable work with a useful division, dispatch one bounded task to the opposite harness while advancing a separate part locally, following the shared policy below.
+Use Claude's configured model for Claude-owned execution; the current main-session default is Opus 5.5 at medium effort unless the user chooses otherwise. Use one high-effort Opus review for a material risky change; reserve xhigh for exceptional tasks. Fable agents are opt-in. Keep ordinary divisible work on Claude. Use Codex for an eligible fallback, independent review, or explicit Codex task under the shared quota policy.
 
 ## Token Efficiency
 
@@ -25,7 +25,7 @@ Prefer deterministic tools and focused reads over broad context gathering. Reque
 
 # Cross-Harness Collaboration
 
-Follow the default cross-harness collaboration policy in `~/AGENTS.md` and use the `cross-harness-collab` skill for the opposite-harness task or read-only consultation. Keep ownership and acceptance criteria explicit; peer-marked tasks cannot delegate again.
+When another harness is needed, use `cross-harness-collab` under the routing and reviewer rules in `~/AGENTS.md`. Keep ownership and acceptance criteria explicit; peer-marked tasks cannot delegate again.
 
 # Mobile Completion Reporting
 
