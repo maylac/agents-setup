@@ -40,6 +40,9 @@ git -C "$MAIN" worktree add -q "$WT" -b wt-branch
 ln -s "$MAIN/home/AGENTS.md" "$HOME_FIXTURE/AGENTS.md"
 ln -s "$MAIN/home/AGENTS.md" "$HOME_FIXTURE/CLAUDE.md"
 ln -s ../AGENTS.md "$HOME_FIXTURE/.codex/AGENTS.md"
+mkdir -p "$HOME_FIXTURE/.grok/rules" "$HOME_FIXTURE/.gemini"
+ln -s "$HOME_FIXTURE/AGENTS.md" "$HOME_FIXTURE/.grok/rules/AGENTS.md"
+ln -s ../AGENTS.md "$HOME_FIXTURE/.gemini/AGENTS.md"
 for f in CLAUDE.md AGENTS.md RTK.md; do ln -s "$MAIN/claude/$f" "$HOME_FIXTURE/.claude/$f"; done
 for d in common typescript python swift kotlin; do ln -s "$MAIN/claude/rules/$d" "$HOME_FIXTURE/.claude/rules/$d"; done
 printf '{}\n' > "$HOME_FIXTURE/.claude/settings.json"
@@ -51,7 +54,7 @@ for checkout in "$MAIN" "$WT"; do
   if grep -F 'symlink mismatch' <<<"$output"; then
     fail "audit-sync.sh from $checkout reported a symlink mismatch"
   fi
-  for label in '~/AGENTS.md' '~/.claude/CLAUDE.md' '~/.claude/rules/kotlin'; do
+  for label in '~/AGENTS.md' '~/.claude/CLAUDE.md' '~/.claude/rules/kotlin' '~/.grok/rules/AGENTS.md' '~/.gemini/AGENTS.md'; do
     grep -Fxq "ok: $label symlink" <<<"$output" || {
       printf '%s\n' "$output" >&2
       fail "audit-sync.sh from $checkout did not accept $label"

@@ -54,7 +54,9 @@ class BridgeTest(unittest.TestCase):
         agy = bridge.build_command({"agent": "agy"}, "task", self.cfg)
         self.assertEqual(claude[:5], ["claude", "-p", "task", "--permission-mode", "auto"])
         self.assertEqual(codex, ["codex", "exec", "task", "--sandbox", "workspace-write", "-m", "gpt-6-luna"])
-        self.assertIn("Gemini 3.5 Flash (Low)", agy)
+        self.assertIn("gemini-helium-low", agy)
+        self.assertEqual(agy[-2:], ["--output-format", "text"])
+        self.assertEqual(harness.plan_routes(self.cfg["policy"], {"agent": "agy"})[0], ("agy", "gemini-helium-low"))
         for cmd in (claude, codex, agy):
             self.assertNotIn("bypassPermissions", cmd)
             self.assertNotIn("--dangerously-skip-permissions", cmd)
@@ -68,6 +70,7 @@ class BridgeTest(unittest.TestCase):
 
     def test_classify_output(self):
         self.assertEqual(bridge.classify_output(0, "all good"), ("done", ""))
+        self.assertEqual(bridge.classify_output(0, "\n")[0], "failed (empty output)")
         self.assertEqual(bridge.classify_output(1, "boom")[0], "failed (exit 1)")
         status, detail = bridge.classify_output(1, "error: 429 rate limit, resets at 17:10 JST")
         self.assertEqual(status, "blocked (rate limit)")

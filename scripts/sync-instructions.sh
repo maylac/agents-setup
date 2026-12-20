@@ -82,6 +82,12 @@ check_link "$HOME/AGENTS.md" "$LINK_ROOT/home/AGENTS.md"
 check_link "$HOME/CLAUDE.md" "$LINK_ROOT/home/AGENTS.md"
 check_link "$HOME/.claude/CLAUDE.md" "$LINK_ROOT/claude/CLAUDE.md"
 check_link "$HOME/.codex/AGENTS.md" "$LINK_ROOT/home/AGENTS.md"
+if [ -d "$HOME/.grok" ]; then
+  check_link "$HOME/.grok/rules/AGENTS.md" "$LINK_ROOT/home/AGENTS.md"
+fi
+if [ -d "$HOME/.gemini" ]; then
+  check_link "$HOME/.gemini/AGENTS.md" "$LINK_ROOT/home/AGENTS.md"
+fi
 
 if [ "$DRIFT" -ne 0 ]; then
   echo "sync-instructions: DRIFT DETECTED"

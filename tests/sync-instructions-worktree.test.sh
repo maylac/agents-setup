@@ -37,6 +37,9 @@ ln -s "$MAIN/home/AGENTS.md" "$HOME_FIXTURE/AGENTS.md"
 ln -s "$MAIN/home/AGENTS.md" "$HOME_FIXTURE/CLAUDE.md"
 ln -s "$MAIN/claude/CLAUDE.md" "$HOME_FIXTURE/.claude/CLAUDE.md"
 ln -s ../AGENTS.md "$HOME_FIXTURE/.codex/AGENTS.md"
+mkdir -p "$HOME_FIXTURE/.grok/rules" "$HOME_FIXTURE/.gemini"
+ln -s "$HOME_FIXTURE/AGENTS.md" "$HOME_FIXTURE/.grok/rules/AGENTS.md"
+ln -s ../AGENTS.md "$HOME_FIXTURE/.gemini/AGENTS.md"
 
 for checkout in "$MAIN" "$WT"; do
   if ! output="$(HOME="$HOME_FIXTURE" bash "$checkout/scripts/sync-instructions.sh" --check 2>&1)"; then
@@ -44,6 +47,13 @@ for checkout in "$MAIN" "$WT"; do
     fail "sync-instructions.sh --check from $checkout reported drift"
   fi
 done
+
+rm "$HOME_FIXTURE/.gemini/AGENTS.md"
+if output="$(HOME="$HOME_FIXTURE" bash "$WT/scripts/sync-instructions.sh" --check 2>&1)"; then
+  fail 'missing Antigravity global rules link was accepted'
+fi
+grep -Fq "LINK BROKEN: $HOME_FIXTURE/.gemini/AGENTS.md" <<<"$output" || fail 'expected Antigravity link failure'
+ln -s ../AGENTS.md "$HOME_FIXTURE/.gemini/AGENTS.md"
 
 # A home wired to the worktree is still wrong: it must point at the main checkout.
 rm "$HOME_FIXTURE/AGENTS.md"

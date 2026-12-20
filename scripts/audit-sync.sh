@@ -173,6 +173,12 @@ for lang in typescript python swift kotlin; do
   expect_symlink "$HOME_DIR/.claude/rules/$lang" "$LINK_ROOT/claude/rules/$lang" "~/.claude/rules/$lang"
 done
 expect_symlink "$HOME_DIR/.codex/AGENTS.md" "../AGENTS.md" "~/.codex/AGENTS.md"
+if [ -d "$HOME_DIR/.grok" ]; then
+  expect_symlink "$HOME_DIR/.grok/rules/AGENTS.md" "$HOME_DIR/AGENTS.md" "~/.grok/rules/AGENTS.md"
+fi
+if [ -d "$HOME_DIR/.gemini" ]; then
+  expect_symlink "$HOME_DIR/.gemini/AGENTS.md" "../AGENTS.md" "~/.gemini/AGENTS.md"
+fi
 
 expect_same_file "$ROOT/claude/hooks/rtk-rewrite.sh" "$ROOT/codex/hooks/rtk-rewrite.sh" "repo RTK hook pair"
 expect_same_file "$ROOT/claude/hooks/rtk-rewrite.sh" "$HOME_DIR/.claude/hooks/rtk-rewrite.sh" "live Claude RTK hook"
