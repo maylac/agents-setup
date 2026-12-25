@@ -54,7 +54,9 @@ class BridgeTest(unittest.TestCase):
         agy = bridge.build_command({"agent": "agy"}, "task", self.cfg)
         self.assertEqual(claude[:5], ["claude", "-p", "task", "--permission-mode", "auto"])
         self.assertEqual(codex, ["codex", "exec", "task", "--sandbox", "workspace-write", "-m", "gpt-6-luna"])
-        self.assertIn("Gemini 3.5 Flash (Low)", agy)
+        self.assertIn("gemini-helium-low", agy)
+        self.assertEqual(agy[-2:], ["--output-format", "text"])
+        self.assertEqual(harness.plan_routes(self.cfg["policy"], {"agent": "agy"})[0], ("agy", "gemini-helium-low"))
         for cmd in (claude, codex, agy):
             self.assertNotIn("bypassPermissions", cmd)
             self.assertNotIn("--dangerously-skip-permissions", cmd)
@@ -68,6 +70,7 @@ class BridgeTest(unittest.TestCase):
 
     def test_classify_output(self):
         self.assertEqual(bridge.classify_output(0, "all good"), ("done", ""))
+        self.assertEqual(bridge.classify_output(0, "\n")[0], "failed (empty output)")
         self.assertEqual(bridge.classify_output(1, "boom")[0], "failed (exit 1)")
         status, detail = bridge.classify_output(1, "error: 429 rate limit, resets at 17:10 JST")
         self.assertEqual(status, "blocked (rate limit)")
@@ -125,6 +128,27 @@ class BridgeTest(unittest.TestCase):
             log = stderr.getvalue()
             self.assertIn("TimeoutExpired after 1 seconds", log)
             self.assertNotIn("--body", log)
+
+    def test_poll_error_log_names_failed_command_and_stderr_without_arguments(self):
+        failure = subprocess.CalledProcessError(
+            1, ["gh", "issue", "comment", "5", "-R", "org/tasks", "--body", "SECRET BODY"],
+            output="", stderr="\nHTTP 502: Bad Gateway (https://api.github.com/graphql)\nretry later\n")
+        stderr = io.StringIO()
+        with mock.patch("bridge.load_config", return_value=dict(self.cfg, transport="github", interval=0)), \
+                mock.patch("bridge.poll_github_once", side_effect=failure), mock.patch("sys.stderr", stderr), \
+                mock.patch("bridge.time.sleep", side_effect=[KeyboardInterrupt]):
+            with self.assertRaises(KeyboardInterrupt):
+                bridge.main()
+        log = stderr.getvalue()
+        self.assertRegex(log, r"^slack-bridge: \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d{4} CalledProcessError: "
+                              r"gh issue comment exit 1: HTTP 502: Bad Gateway \(https://api.github.com/graphql\)\n$")
+        self.assertNotIn("SECRET", log)
+        self.assertNotIn("--body", log)
+
+    def test_poll_error_description_stops_at_options_and_paths(self):
+        git = subprocess.CalledProcessError(128, ["git", "-C", "/private/repo", "worktree", "list"], stderr=b"fatal: not a git repository\n")
+        self.assertEqual(bridge.describe_poll_error(git), "CalledProcessError: git exit 128: fatal: not a git repository")
+        self.assertEqual(bridge.describe_poll_error(ValueError("contract body text")), "ValueError")
 
     def test_successful_empty_github_poll_writes_atomic_heartbeat(self):
         with tempfile.TemporaryDirectory() as directory:

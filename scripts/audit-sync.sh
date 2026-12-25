@@ -3,6 +3,16 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HOME_DIR="${HOME:?HOME must be set}"
+# Live symlinks point into the main checkout. From a linked worktree (bridge
+# runs, fix branches) $ROOT is the worktree, so expect the main checkout there.
+LINK_ROOT="$ROOT"
+if common="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" &&
+   top="$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null)" &&
+   [ "$top" = "$(cd "$ROOT" && pwd -P)" ] &&
+   [ "$(basename "$common")" = .git ] &&
+   [ "$(dirname "$common")" != "$top" ]; then
+  LINK_ROOT="$(dirname "$common")"
+fi
 failed=0
 
 fail() {
@@ -60,7 +70,7 @@ expect_materialized_same() {
   local dest="$2"
   local label="$3"
   local tmp
-  tmp="$(mktemp)"
+  tmp="$(mktemp "${TMPDIR:-/tmp}/audit-sync.XXXXXX")"
   materialize_home "$src" > "$tmp"
   if cmp -s "$tmp" "$dest"; then
     ok "$label"
@@ -75,8 +85,8 @@ expect_portable_codex_hooks() {
   local dest="$2"
   local label="$3"
   local expected filtered_live
-  expected="$(mktemp)"
-  filtered_live="$(mktemp)"
+  expected="$(mktemp "${TMPDIR:-/tmp}/audit-sync.XXXXXX")"
+  filtered_live="$(mktemp "${TMPDIR:-/tmp}/audit-sync.XXXXXX")"
   materialize_home "$src" | jq -S . > "$expected"
   jq -f "$ROOT/scripts/portable-codex-hooks.jq" "$dest" | jq -S '
     .hooks |= with_entries(
@@ -153,16 +163,22 @@ json_ok "$ROOT/templates/claude-settings.public.json"
 json_ok "$HOME_DIR/.claude/settings.json"
 json_ok "$HOME_DIR/.codex/hooks.json"
 
-expect_symlink "$HOME_DIR/AGENTS.md" "$ROOT/home/AGENTS.md" "~/AGENTS.md"
-expect_symlink "$HOME_DIR/CLAUDE.md" "$ROOT/home/AGENTS.md" "~/CLAUDE.md"
-expect_symlink "$HOME_DIR/.claude/CLAUDE.md" "$ROOT/claude/CLAUDE.md" "~/.claude/CLAUDE.md"
-expect_symlink "$HOME_DIR/.claude/AGENTS.md" "$ROOT/claude/AGENTS.md" "~/.claude/AGENTS.md"
-expect_symlink "$HOME_DIR/.claude/RTK.md" "$ROOT/claude/RTK.md" "~/.claude/RTK.md"
-expect_symlink "$HOME_DIR/.claude/rules/common" "$ROOT/claude/rules/common" "~/.claude/rules/common"
+expect_symlink "$HOME_DIR/AGENTS.md" "$LINK_ROOT/home/AGENTS.md" "~/AGENTS.md"
+expect_symlink "$HOME_DIR/CLAUDE.md" "$LINK_ROOT/home/AGENTS.md" "~/CLAUDE.md"
+expect_symlink "$HOME_DIR/.claude/CLAUDE.md" "$LINK_ROOT/claude/CLAUDE.md" "~/.claude/CLAUDE.md"
+expect_symlink "$HOME_DIR/.claude/AGENTS.md" "$LINK_ROOT/claude/AGENTS.md" "~/.claude/AGENTS.md"
+expect_symlink "$HOME_DIR/.claude/RTK.md" "$LINK_ROOT/claude/RTK.md" "~/.claude/RTK.md"
+expect_symlink "$HOME_DIR/.claude/rules/common" "$LINK_ROOT/claude/rules/common" "~/.claude/rules/common"
 for lang in typescript python swift kotlin; do
-  expect_symlink "$HOME_DIR/.claude/rules/$lang" "$ROOT/claude/rules/$lang" "~/.claude/rules/$lang"
+  expect_symlink "$HOME_DIR/.claude/rules/$lang" "$LINK_ROOT/claude/rules/$lang" "~/.claude/rules/$lang"
 done
 expect_symlink "$HOME_DIR/.codex/AGENTS.md" "../AGENTS.md" "~/.codex/AGENTS.md"
+if [ -d "$HOME_DIR/.grok" ]; then
+  expect_symlink "$HOME_DIR/.grok/rules/AGENTS.md" "$HOME_DIR/AGENTS.md" "~/.grok/rules/AGENTS.md"
+fi
+if [ -d "$HOME_DIR/.gemini" ]; then
+  expect_symlink "$HOME_DIR/.gemini/AGENTS.md" "../AGENTS.md" "~/.gemini/AGENTS.md"
+fi
 
 expect_same_file "$ROOT/claude/hooks/rtk-rewrite.sh" "$ROOT/codex/hooks/rtk-rewrite.sh" "repo RTK hook pair"
 expect_same_file "$ROOT/claude/hooks/rtk-rewrite.sh" "$HOME_DIR/.claude/hooks/rtk-rewrite.sh" "live Claude RTK hook"

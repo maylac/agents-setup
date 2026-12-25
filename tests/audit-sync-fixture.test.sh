@@ -63,6 +63,10 @@ jq -e '(.hooks.PreToolUse // [] | any((.hooks // []) | any((.command // "") | co
   "$ROOT/templates/claude-settings.public.json" >/dev/null || fail 'Claude RTK PreToolUse registration remains in the shipped template'
 jq -e '.hook_pairs[] | select(.id == "rtk-rewrite") | (has("claude_registration") | not) and (.codex_registration == "~/.codex/hooks.json")' \
   "$ROOT/manifests/ai-config-sync.json" >/dev/null || fail 'RTK registration manifest does not match the live Claude and Codex registrations'
+jq -e --arg rtk "'\$HOME/.codex/hooks/rtk-rewrite.sh'" '
+  .hooks.PreToolUse | any(.matcher == "Bash" and
+    (.hooks | any(.type == "command" and .command == $rtk)))
+' "$ROOT/codex/hooks.json" >/dev/null || fail 'shipped Codex Bash hook lacks the RTK registration'
 printf 'home agents\n' > "$REPO/home/AGENTS.md"
 printf 'claude\n' > "$REPO/claude/CLAUDE.md"
 printf 'claude agents\n' > "$REPO/claude/AGENTS.md"
@@ -119,6 +123,13 @@ assert_contains "$success_output" "ok: repo Codex agents present in live home"
 assert_contains "$success_output" "ok: canonical <-> Claude skills parity"
 assert_contains "$success_output" "AI config sync audit passed."
 cp "$HOME_FIXTURE/.codex/hooks.json" "$TEST_TMP/codex-hooks.json"
+
+jq 'del(.hooks.PreToolUse)' "$TEST_TMP/codex-hooks.json" > "$HOME_FIXTURE/.codex/hooks.json"
+if missing_rtk_output="$(HOME="$HOME_FIXTURE" TMPDIR="$TEST_TMP/tmp/" bash "$REPO/scripts/audit-sync.sh" 2>&1)"; then
+  fail 'audit accepted a missing Codex RTK registration'
+fi
+assert_contains "$missing_rtk_output" "FAIL: Codex RTK PreToolUse hook missing"
+cp "$TEST_TMP/codex-hooks.json" "$HOME_FIXTURE/.codex/hooks.json"
 
 jq '.hooks.SessionStart += [.["hooks"].SessionStart[1]]' "$HOME_FIXTURE/.codex/hooks.json" \
   > "$HOME_FIXTURE/.codex/hooks.tmp"

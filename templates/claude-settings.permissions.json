@@ -1,6 +1,9 @@
 {
   "permissions": {
     "allow": [
+      "Bash(tmutil destinationinfo)",
+      "Bash(tmutil latestbackup)",
+      "Bash(tmutil listlocalsnapshots /)",
       "Bash(launchctl print:*)",
       "Bash(launchctl list:*)"
     ],

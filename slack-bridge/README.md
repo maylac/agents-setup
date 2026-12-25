@@ -13,6 +13,8 @@ python3 slack-bridge/doctor.py --check-github
 
 ## 契約
 
+Grok Build (`agent: grok`) と Antigravity (`agent: agy`) も同じ契約、共有 `~/AGENTS.md`、`~/.agents/skills` を使います。Grok Build は `BRIDGE_GROK_ENABLED=1` で有効化し、Antigravity の既定モデルは `gemini-helium-low` です。インストール済みの両CLIのグローバル指示書は `scripts/install.sh --apply-instructions` で共有正本へ接続し、`scripts/sync-instructions.sh --check` で確認できます。
+
 ヘッダーと本文の間に空行を一つ入れます。ヘッダー行に説明コメントを書かないでください。
 
 ```text
@@ -31,7 +33,7 @@ Time budget: 30m
 
 ## 動作と結果確認
 
-bridge の `done` は agent process が終了コード 0 で終わったことを示します。Dispatcher はそれだけで利用者向けの完了とせず、報告された PR の head、CI/check 結果、成果物の存在と内容を確認し、必要なら agent-task を再開する前に追加の証拠を求めます。
+bridge の `done` は agent process が終了コード 0 と空でない結果報告を返したことを示します。Dispatcher はそれだけで利用者向けの完了とせず、報告された PR の head、CI/check 結果、成果物の存在と内容を確認し、必要なら agent-task を再開する前に追加の証拠を求めます。
 
 設定されていない接続先は未接続として扱います。`doctor.py` は設定の存在を診断しますが、Issue の作成、daemon の起動、エージェントの推論は行いません。
 
