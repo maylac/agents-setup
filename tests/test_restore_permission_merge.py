@@ -59,7 +59,11 @@ class RestoreCandidateFixtureTest(unittest.TestCase):
             template = ROOT / "templates/claude-settings.permissions.json"
             proposed = json.loads(template.read_text())
             self.assertEqual(set(proposed["permissions"]), {"allow", "ask", "deny"})
-            self.assertEqual(proposed["permissions"]["allow"], ["Bash(launchctl print:*)", "Bash(launchctl list:*)"])
+            self.assertEqual(proposed["permissions"]["allow"], [
+                "Bash(tmutil destinationinfo)", "Bash(tmutil latestbackup)",
+                "Bash(tmutil listlocalsnapshots /)",
+                "Bash(launchctl print:*)", "Bash(launchctl list:*)",
+            ])
             self.assertEqual(proposed["permissions"]["ask"], [
                 "Bash(launchctl bootstrap:*)", "Bash(launchctl bootout:*)", "Bash(launchctl kickstart:*)",
                 "Bash(launchctl load:*)", "Bash(launchctl unload:*)", "Bash(launchctl enable:*)",
@@ -84,6 +88,8 @@ class RestoreCandidateFixtureTest(unittest.TestCase):
             self.assertNotIn("Bash", merged["permissions"]["allow"])
             self.assertNotIn("Bash(launchctl:*)", merged["permissions"]["allow"])
             self.assertIn("Bash(gh api:*)", merged["permissions"]["allow"])
+            for operation in proposed["permissions"]["allow"]:
+                self.assertIn(operation, merged["permissions"]["allow"])
             self.assertIn("Bash(codex exec:*)", merged["permissions"]["ask"])
             self.assertIn("Bash(custom ask:*)", merged["permissions"]["ask"])
             self.assertIn("Bash(custom deny:*)", merged["permissions"]["deny"])

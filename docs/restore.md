@@ -81,7 +81,17 @@ local to this Mac. Vibe Island and RunCat are Mac-managed hooks and must not be
 enabled inside WSL. The audit rejects duplicate Rex groups and any other
 unexplained hook drift while permitting those documented live-only entries.
 
-Check Claude/Codex paired behavior after restore:
+The RTK script is present in both hook directories. The portable template
+registers its Bash `PreToolUse` hook on Codex. The Claude template needs no
+RTK registration. To check both this distinction and the Mac-local Rex
+exception in disposable homes, run these fixtures from the repository root:
+
+```sh
+bash tests/audit-sync-fixture.test.sh
+bash tests/backup-sanitize.test.sh
+```
+
+For a live check, run this from the checkout referenced by the home symlinks:
 
 ```sh
 scripts/audit-sync.sh

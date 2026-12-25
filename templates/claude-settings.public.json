@@ -27,6 +27,9 @@
   "skipWorkflowUsageWarning": true,
   "permissions": {
     "allow": [
+      "Bash(tmutil destinationinfo)",
+      "Bash(tmutil latestbackup)",
+      "Bash(tmutil listlocalsnapshots /)",
       "Bash",
       "Bash(ls *)",
       "Bash(rg *)",
