@@ -78,7 +78,7 @@ done
 if [ -d "$HOME/.hermes" ]; then
   run "mkdir -p \"$HERMES_SHARED\""
 
-  hermes_local_names_file="$(mktemp)"
+  hermes_local_names_file="$(mktemp "${TMPDIR:-/tmp}/sync-skills.XXXXXX")"
   if [ -d "$HERMES_LOCAL" ]; then
     while IFS= read -r skill_md; do
       [ -n "$skill_md" ] || continue

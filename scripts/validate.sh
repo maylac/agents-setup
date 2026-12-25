@@ -50,13 +50,28 @@ check_no_paths() {
 
 check_skills() {
   local skill base
+  local manifest="$ROOT/manifests/inventory.md"
+  : > "$VALIDATE_TMP/skill-directories"
   while IFS= read -r -d '' skill; do
     base="$(basename "$skill")"
     case "$base" in .*) continue;; esac  # dot-prefixed dirs (e.g. one-off .backup-* snapshots) aren't skills
+    printf '%s\n' "$base" >> "$VALIDATE_TMP/skill-directories"
     if [ ! -f "$skill/SKILL.md" ] && [ ! -f "$skill/skill.md" ]; then
       fail "skill lacks SKILL.md or skill.md: ${skill#$ROOT/}"
     fi
   done < <(/usr/bin/find "$ROOT/skills" -mindepth 1 -maxdepth 1 -type d -print0)
+
+  if [ -f "$manifest" ]; then
+    awk '/^## / { snapshot = ($0 == "## Skill snapshot"); next }
+         snapshot && /^- / { print substr($0, 3) }' "$manifest" | LC_ALL=C sort > "$VALIDATE_TMP/skill-inventory"
+    LC_ALL=C sort "$VALIDATE_TMP/skill-directories" > "$VALIDATE_TMP/expected-skills"
+    if ! cmp -s "$VALIDATE_TMP/expected-skills" "$VALIDATE_TMP/skill-inventory"; then
+      fail 'skill inventory in manifests/inventory.md differs from skills/'
+      diff -u "$VALIDATE_TMP/skill-inventory" "$VALIDATE_TMP/expected-skills" >&2 || true
+    fi
+  elif [ -f "$ROOT/scripts/backup.sh" ]; then
+    fail 'skill inventory is missing: manifests/inventory.md'
+  fi
 }
 
 check_json() {

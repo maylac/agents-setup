@@ -1,6 +1,6 @@
 # Claude と Codex の使い分け
 
-通常の実装・調査・レビューは Claude Code が担当する。Codex を選ぶのは、Claude の代替、独立レビュー、または Codex の明示指定がある場合。アカウントのプラン名や CLI のログイン状態から残量を推定しない。共通の判断基準は [home/AGENTS.md](../home/AGENTS.md) にある。
+通常の実装・調査・レビューは Claude Code が担当する。対話セッションで切り出す独立した小作業は Antigravity と Grok Build を先に使う。Codex を選ぶのは、Claude の代替、独立レビュー、または Codex の明示指定がある場合。アカウントのプラン名や CLI のログイン状態から残量を推定しない。共通の判断基準は [home/AGENTS.md](../home/AGENTS.md) にある。
 
 ## 起動前に確認すること
 
@@ -59,7 +59,7 @@ Bridge 契約の `agent: codex` 単独は最初の候補を選ぶ。残量が足
 | --- | --- |
 | `home/AGENTS.md`、`home/CLAUDE.md`、`codex/AGENTS.md` | 前者が共通の正本。後二つはそこへの symlink。リポジトリ直下の `AGENTS.md` とその `CLAUDE.md` alias、`claude/AGENTS.md` はリポジトリの作業案内 |
 | `home/claude-header.md`、`home/soul-core.md` | Claude と Hermes の入力。生成先はそれぞれ `claude/CLAUDE.md` と `~/.hermes/SOUL.md`。Hermes も Claude を第一選択にする |
-| `skills/cross-harness-collab`、`skills/autonomous-team` | Codex を呼ぶ前に caller が共通条件を確認する。残量があっても通常の分割作業は Claude が担当する。独立レビューのスナップショット要件は継続する |
+| `skills/cross-harness-collab`、`skills/autonomous-team` | Codex を呼ぶ前に caller が共通条件を確認する。残量があっても、通常の分割作業は共通指示の Default split に従い Antigravity と Grok Build を先に使う。独立レビューのスナップショット要件は継続する |
 | `docs/grok-bot/dispatcher-instructions.md`、`skills/phone-dispatcher/SKILL.md`、`docs/grok-bot/bot-roles.md` | Dispatcher 指示書とスキル本文は同一。起票時の契約、次の許可済み候補、異なる harness によるレビューの条件を記す |
 | `slack-bridge/routing.json`、`slack-bridge/harness.py` | 候補の順序と実行時判定。候補に Codex があるだけでは起動条件を満たさない。`agent: cursor` は読み取り専用の単独経路 |
 | `templates/codex-config.public.toml`、`codex/agents/*.toml` | Astra/Luna と effort は、Codex を選んだ後の役割設定。`templates/codex-config.workspace-write.toml` は権限テンプレート。モデル、sandbox、approval の値は維持する |
