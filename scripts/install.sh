@@ -113,7 +113,7 @@ compare_materialized_file() {
     return 0
   fi
 
-  tmp="$(mktemp)"
+  tmp="$(mktemp "${TMPDIR:-/tmp}/install.XXXXXX")"
   materialize_home "$src" > "$tmp"
   if cmp -s "$tmp" "$dest"; then
     printf 'same materialized: %s\n' "$dest"
@@ -186,7 +186,7 @@ apply_materialized_file() {
   local label="$3"
   local tmp
 
-  tmp="$(mktemp)"
+  tmp="$(mktemp "${TMPDIR:-/tmp}/install.XXXXXX")"
   materialize_home "$src" > "$tmp"
 
   if [ -e "$dest" ] && cmp -s "$tmp" "$dest"; then
@@ -286,6 +286,12 @@ show_instruction_dry_run() {
   compare_symlink "$HOME/.claude/rules/swift" "$ROOT/claude/rules/swift" '~/.claude/rules/swift'
   compare_symlink "$HOME/.claude/rules/kotlin" "$ROOT/claude/rules/kotlin" '~/.claude/rules/kotlin'
   compare_symlink "$HOME/.codex/AGENTS.md" '../AGENTS.md' '~/.codex/AGENTS.md'
+  if [ -d "$HOME/.grok" ]; then
+    compare_symlink "$HOME/.grok/rules/AGENTS.md" "$HOME/AGENTS.md" '~/.grok/rules/AGENTS.md'
+  fi
+  if [ -d "$HOME/.gemini" ]; then
+    compare_symlink "$HOME/.gemini/AGENTS.md" '../AGENTS.md' '~/.gemini/AGENTS.md'
+  fi
   compare_symlink "$HOME/.agents/hooks/notify-mobile.sh" "$ROOT/agents/hooks/notify-mobile.sh" '~/.agents/hooks/notify-mobile.sh'
   compare_symlink "$HOME/.codex/herdr-agent-state.sh" "$ROOT/codex/herdr-agent-state.sh" '~/.codex/herdr-agent-state.sh'
   printf 'materialized file: %s -> %s (%s)\n' "$ROOT/codex/hooks.json" "$HOME/.codex/hooks.json" '~/.codex/hooks.json'
@@ -305,6 +311,12 @@ apply_instruction_symlinks() {
   apply_symlink "$ROOT/claude/rules/swift" "$HOME/.claude/rules/swift" '~/.claude/rules/swift'
   apply_symlink "$ROOT/claude/rules/kotlin" "$HOME/.claude/rules/kotlin" '~/.claude/rules/kotlin'
   apply_symlink '../AGENTS.md' "$HOME/.codex/AGENTS.md" '~/.codex/AGENTS.md'
+  if [ -d "$HOME/.grok" ]; then
+    apply_symlink "$HOME/AGENTS.md" "$HOME/.grok/rules/AGENTS.md" '~/.grok/rules/AGENTS.md'
+  fi
+  if [ -d "$HOME/.gemini" ]; then
+    apply_symlink '../AGENTS.md' "$HOME/.gemini/AGENTS.md" '~/.gemini/AGENTS.md'
+  fi
   apply_symlink "$ROOT/agents/hooks/notify-mobile.sh" "$HOME/.agents/hooks/notify-mobile.sh" '~/.agents/hooks/notify-mobile.sh'
   apply_symlink "$ROOT/codex/herdr-agent-state.sh" "$HOME/.codex/herdr-agent-state.sh" '~/.codex/herdr-agent-state.sh'
   apply_materialized_file "$ROOT/codex/hooks.json" "$HOME/.codex/hooks.json" '~/.codex/hooks.json'

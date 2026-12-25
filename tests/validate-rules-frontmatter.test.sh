@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TMPDIR_TEST="$(mktemp -d)"
+TMPDIR_TEST="$(mktemp -d "${TMPDIR:-/tmp}/validate-test.XXXXXX")"
 
 cleanup() {
   rm -rf "$TMPDIR_TEST"
