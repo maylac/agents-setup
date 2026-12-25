@@ -21,10 +21,6 @@ Use auto-memory proactively, but verify paths, names, and state against current 
 
 Use Claude's configured model for Claude-owned execution; the current main-session default is Opus 5.5 at medium effort unless the user chooses otherwise. Use one high-effort Opus review for a material risky change; reserve xhigh for exceptional tasks. Fable agents are opt-in. For ordinary actionable work with a useful division, delegate a bounded task to an external harness while advancing a separate part locally, following the shared policy below.
 
-## Token Efficiency
-
-Prefer deterministic tools and focused reads over broad context gathering. Request concise worker evidence. Stop when relevant checks pass, and rerun broader checks only after a change, failure, or specific unresolved risk. Use a short plan for complex work; reassess after two identical failed approaches.
-
 # Cross-Harness Collaboration
 
 Follow the default cross-harness collaboration policy in `~/AGENTS.md`. Use Antigravity and Grok Build proactively in interactive work when a task admits useful independent parts.

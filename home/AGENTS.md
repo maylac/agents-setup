@@ -7,8 +7,6 @@
 3. **Surgical changes** — Touch only what the request requires. Match existing style; don't refactor or "improve" adjacent code. Remove only the orphans your own change created — leave pre-existing dead code (mention it instead).
 4. **Goal-driven execution** — Turn each task into a verifiable success criterion, then loop until it is met. State a brief plan with per-step checks for multi-step work.
 
-For the full rationale and worked examples, load the `karpathy-guidelines` skill before writing, reviewing, or refactoring code.
-
 In autonomous runs (below), "ask" means only the Hard Stops list; for everything else, decide, record the assumption in the report, and proceed.
 
 ## Autonomous Operation: Grok Bot (Slack optional) → GitHub Issue → Mac mini
@@ -86,14 +84,14 @@ Assume many user prompts are dictated by voice and may contain speech-to-text er
 
 ## Local Tools
 
-- For NAS work, use the existing SSH alias `ugnas` first. It was verified on 2026-09-27; Vantik commands run through `ssh ugnas` and `docker exec vantik`. Check current SSH connectivity before falling back to a browser or asking the user to unlock the home Mac. The user needs NAS work to continue while away from home; do not assume physical access to the Mac. Read or write the live SQLite DB inside the container, and use SQLite online backups for local inspection instead of opening the live DB over SMB.
+- For NAS work, use the existing SSH alias `ugnas` first. Vantik commands run through `ssh ugnas` and `docker exec vantik`. Check current SSH connectivity before falling back to a browser or asking the user to unlock the home Mac. The user needs NAS work to continue while away from home; do not assume physical access to the Mac. Read or write the live SQLite DB inside the container, and use SQLite online backups for local inspection instead of opening the live DB over SMB.
 - Check that a tool is installed and supported before relying on it. For OmniGet, use `omniget --source-path` or `omniget --dev` only when the installed CLI's current help supports those options. For mobile checks, use the narrowest existing Maestro smoke flow and report a missing CLI or simulator runtime.
 
 <!-- Maintenance: AGENTS.md is the source of truth (shared tool-agnostically, e.g. with Codex). ~/CLAUDE.md is a symlink to this file — keep the symlink intact. -->
 
 ## Plan Infographic Approval Gate
 
-This gate applies only to interactive sessions where the user personally entered Plan mode. Skip it for Dots/Slack-dispatched runs; the task contract is the approved plan.
+This gate applies only to interactive sessions where the user personally entered Plan mode. Skip it for dispatched runs; the task contract is the approved plan.
 
 When a Plan-mode plan has been approved by the user, run the `plan-infographic` skill before implementation and wait for the user's approval of its result before editing implementation code. Use named controls such as `ExitPlanMode` or `AskUserQuestion` only when the active harness exposes them; otherwise use its supported approval input or ask for an explicit reply. If the infographic pipeline or a required integration is unavailable or fails, report that and request approval of the text plan. Never treat a timeout or silence as approval.
 
