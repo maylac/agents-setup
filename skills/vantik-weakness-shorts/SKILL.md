@@ -29,7 +29,7 @@ must match the linter (`[a-z]{3}-r\d{2}`, e.g. `dvw-r01`); map them to Vantik id
 
 | Piece | Where | Notes |
 |---|---|---|
-| Renderer, linter, frame QA | `~/.claude/skills/exam-rule-shorts/` (`renderer/`, `scripts/lint_content.py`, `scripts/shorts-frames.cjs`) | Icons: link `assets/` from `~/tasks/rule-shorts-20261026/assets`. `node_modules`: link `~/tasks/rule-shorts-20261026/production/node_modules`. |
+| Renderer, linter, frame QA | `~/.claude/skills/exam-rule-shorts/` (`renderer/`, `scripts/lint_content.py`, `scripts/shorts-frames.cjs`) | Icons: link `assets/` from `~/tasks/rule-shorts-20261026/assets`. `node_modules`: `npm ci` in `production/` (a link to an older batch's `node_modules` is allowed only if `npm run doctor` there ends with `node_modules matches package-lock.json`; see exam-rule-shorts). |
 | VOICEVOX synthesizer (stdlib Python) | `~/.claude/skills/exam-rule-shorts/scripts/synthesize.py` (copied per batch) | Needs the VOICEVOX engine on `127.0.0.1:50021` (if the app is closed, start `/Applications/VOICEVOX.app/Contents/Resources/vv-engine/run --host 127.0.0.1 --port 50021`; localhost needs the sandbox off). Reuses WAVs by text+settings hash; timed file must be named `audio/episodes-timed.json`. |
 | Delivery QA (gallery, VTT subtitles, ffprobe + full decode) | `qa_delivery.py` next to the batch | Writes `delivery/qa.json`, `delivery/index.html`. |
 | Library packaging / publish script | `~/tasks/dva-shorts-20261113/nas-publish/` (`build.py` merges catalog + manifest, `publish.sh` uploads/swaps/pushes) | Earlier SAP tooling under `~/tasks/sap-c02-final-20261024/nas-publish/` targets the retired review-videos feed. |
