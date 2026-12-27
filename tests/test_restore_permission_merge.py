@@ -64,6 +64,7 @@ class RestoreCandidateFixtureTest(unittest.TestCase):
                 "Bash(tmutil listlocalsnapshots /)",
                 "Bash(launchctl print:*)", "Bash(launchctl list:*)",
                 "Bash(gh pr list:*)",
+                "Bash(gh pr merge:*)",
                 "Bash(gh pr view:*)",
                 "Bash(gh pr checks:*)",
                 "Bash(gh pr diff:*)",
@@ -102,7 +103,7 @@ class RestoreCandidateFixtureTest(unittest.TestCase):
             self.assertEqual(proposed["permissions"]["ask"], [
                 "Bash(launchctl bootstrap:*)", "Bash(launchctl bootout:*)", "Bash(launchctl kickstart:*)",
                 "Bash(launchctl load:*)", "Bash(launchctl unload:*)", "Bash(launchctl enable:*)",
-                "Bash(launchctl disable:*)", "Bash(gh pr merge:*)", "Bash(gh auth:*)",
+                "Bash(launchctl disable:*)", "Bash(gh auth:*)",
             ])
             self.assertEqual(proposed["permissions"]["deny"], [
                 "Bash(git push *--force*)", "Bash(git push *-f *)", "Bash(git push *+*)",

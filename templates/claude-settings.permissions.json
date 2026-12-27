@@ -7,6 +7,7 @@
       "Bash(launchctl print:*)",
       "Bash(launchctl list:*)",
       "Bash(gh pr list:*)",
+      "Bash(gh pr merge:*)",
       "Bash(gh pr view:*)",
       "Bash(gh pr checks:*)",
       "Bash(gh pr diff:*)",
@@ -50,7 +51,6 @@
       "Bash(launchctl unload:*)",
       "Bash(launchctl enable:*)",
       "Bash(launchctl disable:*)",
-      "Bash(gh pr merge:*)",
       "Bash(gh auth:*)"
     ],
     "deny": [
