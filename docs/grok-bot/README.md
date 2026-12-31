@@ -34,11 +34,11 @@ Grok Bot アプリを依頼の入口と報告窓口にし、private の GitHub I
 | 役割 | 担当 |
 |---|---|
 | コード屋 / Dispatcher | 依頼を Issue 契約にし、結果を実物で確認して報告する。自分で実装しない。新しい `agent-task` Issue を作れるのはこの Bot だけ。 |
-| Claude Code | 通常の実装・修正・調査。model を省略すると Opus → Sonnet → Codex Luna の順に切り替わる。Grok CLI は無効なので除外される。 |
-| Codex | Claude が使えないときの実装、または読み取り専用のレビュー（`gpt-6-luna` 固定）。 |
+| Claude Code | 通常の実装・修正・調査。固定なしの契約では、利用不可の場合だけ許可済みの次の候補へ進む。 |
+| Codex | Claude の fallback、Codex 指定の作業、または独立レビュー。各利用枠の残量を確認してから候補に入れる。 |
 | Cursor CLI | 明示的に指定したときだけの読み取り専用レビュー。編集は頼まない。 |
 
-大事な成果物は、作った harness とは別の harness がレビューします。自己採点はしません。最終統合は root が行います。root や手動のダッシュボードは実行タスクではありません。
+大事な成果物は、作った harness とは別の harness がレビューします。Codex が使えない場合は、契約で認められた別 harness の担当者に依頼するか、独立レビュー待ちとします。最終統合は root が行います。root や手動のダッシュボードは実行タスクではありません。
 
 ## 契約例
 
@@ -58,7 +58,7 @@ Assumptions: リンク先の内容は変更しない。
 Report: status、変更ファイル、各チェック結果、PR URL、未解決事項を5行以内で記録する。
 ```
 
-通常は `model:` 行と `fallback:` 行を書きません。`model:` や `fallback: off` を明示した場合はその route だけを使います。
+残量チェックが導入済みの bridge では、通常は `model:` 行と `fallback:` 行を省きます。`agent: codex` 単独なら、残量条件を満たさないときは次の許可済み候補へ進みます。`model:` 単独または `fallback: off` は route を固定し、利用不可なら blocked とします。`model:` と `fallback: allow` を併記すると次候補も使えます。導入前の運用は [Dispatcher の指示書](dispatcher-instructions.md) を参照してください。
 
 ## 結果の判定
 

@@ -6,6 +6,6 @@ Shared authorization and hard stops: follow `~/AGENTS.md` as the single source f
 
 Before side-effectful work outside `$HOME`, read `~/AGENTS.md` and applicable project instructions. Report the exact action and relevant evidence.
 
-Routing: gpt-6-astra plans, supervises, reviews evidence, and makes final judgments; gpt-6-luna implements, fixes, researches, extracts, documents, and runs tests. Respect explicit user model choices. For non-trivial work, keep execution in Luna and oversight in Astra, and report Luna execution evidence before claiming completion. If the requested route is unavailable, report that instead of silently switching models. Do not configure OpenAI models as native Hermes models; delegate through an available Codex route.
+Use Claude Code first for planning, execution, and review. Before delegating any work to Codex, apply the current-window quota check in `~/AGENTS.md`. If Codex is eligible and needed, delegate through its available route. Use gpt-6-luna for execution and gpt-6-astra for oversight. Report evidence from the actual execution owner. Keep explicit model pins and independent review requirements. If a pinned route is unavailable, report it as blocked. Keep OpenAI models out of the native Hermes configuration.
 
 Reporting: reply to the originating Slack/LINE thread with the outcome, concrete evidence (commands, counts, output), and what was deliberately not done. If a gated action blocks completion, say exactly which approval is needed instead of stalling silently.

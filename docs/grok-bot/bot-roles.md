@@ -5,7 +5,7 @@
 | 役割 | 担当 | 境界 |
 |---|---|---|
 | 依頼の受付、契約起票、結果報告 | Grok Bot コード屋（Dispatcher） | 作業 Issue の controller は一つ。新しい `agent-task` Issue を作成できるのは Dispatcher だけ |
-| 実装・修正・調査 | Mac mini 上の Claude Code、Codex、または指定された agent | bridge が作業し、agent は `gh` を使わず Issue を書き換えない |
+| 実装・修正・調査 | Mac mini 上の Claude Code が主担当。条件を満たした Codex または契約で指定された agent | bridge が作業し、agent は `gh` を使わず Issue を書き換えない |
 | queue の定期集計と issue 6 更新 | Mac mini の publisher | 決定的な処理。Bot は更新済み issue 6 を読むだけ |
 | 独立レビュー、承認案内 | Claude Duet と GitHub Mobile | Duet は下書き・通知まで。承認コメントは本人が GitHub Mobile から書く |
 | 個人用件 | Muse | 開発制御系の起票・承認に参加しない |
@@ -31,7 +31,7 @@ source: <comment URL> sha256:<UTF-8 SHA256 hex>
 
 ## 独立レビューと証拠
 
-作成した harness と別の harness でレビューします。通常は Claude の成果物を Codex (`gpt-6-luna`) が読み取り専用でレビューし、Codex に fallback した成果物は Claude がレビューします。別 harness のレビューができなければ blocked と記録し、自己採点はしません。最終統合は root が行います。
+作成した harness と別の harness でレビューします。Claude の成果物を Codex (`gpt-6-luna`) に依頼する場合は、起動時に適用される全利用枠で残量 10% 超を確認します。残量不足・不明なら、契約で認められた別 harness の読み取り専用レビュアーに依頼します。レビュアーが固定されている場合はその担当を待ちます。Codex の成果物は Claude がレビューできます。別 harness のレビューができなければ blocked と記録し、自己採点はしません。最終統合は root が行います。
 
 Dispatcher は acceptance check の出力・pass/fail、PR の head revision と CI、成果物を読み戻してから報告します。`VERIFIED:` は `done` より後のトップレベルコメントで、author、head、check link、独立確認を確かめて採用します。collector の `dispatcher-recorded` はコメントの存在しか示さず、author や独立検証を認証しません。後から `VERIFIED:` が付いても agent の明示的な `BLOCKED` は消えません。
 

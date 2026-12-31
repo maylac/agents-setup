@@ -142,7 +142,9 @@ permission mode, sandbox, or tool restrictions.
 
 ## Codex use
 
-The same skill is shared with Codex. The Claude frontmatter hooks and
+Use the Claude team by default. Before starting a Codex team or a new Codex worker, apply the quota check in `~/AGENTS.md`. If a pinned Codex worker or reviewer is ineligible, report the block. Keep the independent snapshot review gate closed until a permitted reviewer passes it.
+
+The Claude frontmatter hooks and
 `${CLAUDE_SESSION_ID}` are Claude-only. For Codex, choose a safe explicit ID
 for one task (for example `codex-2026-11-03-a1b2c3d4`) and use the shared path:
 

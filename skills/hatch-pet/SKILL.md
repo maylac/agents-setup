@@ -361,6 +361,7 @@ Final visual QA worker responsibilities:
 
 Model choice for workers:
 
+- Apply the Codex quota check in `~/AGENTS.md` before starting a Codex worker. If the check fails, leave its job pending.
 - Use `gpt-6-luna` for brand discovery, image workers, and evidence collection.
 - Keep orchestration and final visual QA judgment with `gpt-6-astra`.
 - If the assigned model is unavailable, report that and stop; do not switch models automatically.

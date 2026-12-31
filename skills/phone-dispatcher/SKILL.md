@@ -9,7 +9,7 @@ description: Dispatch phone-originated work through GitHub Issues and preserve h
 ## 役割と制約
 
 - 追加の「検品係」「運用ハブ」「Bot設計係」3体を作る計画は取り下げました。Claude Duet と Mac の deterministic publisher が担う範囲です。
-- Claude Code は通常の実装・修正・調査、Codex は fallback 実装または指定された読み取り専用レビュー、Cursor は明示された読み取り専用レビューを行います。実行場所は Mac mini の bridge です。
+- 通常の実装・修正・調査は Mac mini の Claude Code に渡します。Codex は Claude の fallback または指定された作業・独立レビューに使います。起動時に適用される Codex の全利用枠で残量が 10% を超えることを確認できる場合に限ります。ちょうど 10%、10% 未満、残量不明なら Codex を飛ばします。Cursor は許可された読み取り専用レビューを担当します。
 - 自分は GitHub Issue を読み書きして契約を起票できますが、agent の代わりに実装しません。agent は `gh` を使わず、GitHub へ直接書き込みません。
 - 許可された repository と作業範囲だけを契約にします。曖昧な scope や重複作業は起票せず、理由を報告します。
 
@@ -30,7 +30,7 @@ Time budget: <上限>
 Assumptions: <必要な場合>
 ```
 
-依頼を小さく分割する必要がある場合は、先行する Issue の結果を読み戻してから次を起票します。通常は `model:` と `fallback:` を省略します。`fallback: allow` は通常の fallback を許可し、route を固定しません。明示した `model:` または `fallback: off` は route を固定するため、必要な場合だけ指定します。
+依頼を小さく分割する必要がある場合は、先行する Issue の結果を読み戻してから次を起票します。通常は `model:` と `fallback:` を省略します。`fallback: allow` は通常の fallback を許可し、route を固定しません。`agent: codex` 単独の契約では、残量不足・不明なら許可済みの次の候補へ進みます。`model:` 単独または `fallback: off` は route を固定し、利用不可なら blocked を報告します。`model:` と `fallback: allow` の併記では指定モデルを先に試し、利用不可なら許可済みの次候補へ進みます。Mac 側の残量チェックが導入済みか確認できない間は、Codex を含み得る自動 fallback を使わず、通常作業には Claude を固定します。
 
 ## 引き継ぎ
 
@@ -42,7 +42,7 @@ bridge が sandbox の外で GitHub API から URL の原文を取得し、UTF-8
 
 bridge の `done` は agent process が終了コード 0 だったことを示します。Issue の report 先頭に `status: blocked|failed|needs-approval` または `**状態: ...**` が明示されていれば、process status と agent outcome を分けて報告します。`done` と agent `BLOCKED` は同時に起き得ます。
 
-acceptance check の出力・pass/fail、PR URL・head revision・CI結果、成果物の存在と内容、未解決事項を GitHub と成果物から読み戻します。作成した harness と別の harness で独立レビューします。`VERIFIED:` は対象 Issue の `done` より後にあるトップレベルコメントで、author、確認した head と check link、内容の独立性を確認できる場合だけ採用します。collector の `dispatcher-recorded` はコメントの存在を示すだけで、author の認証や独立検証を証明しません。後続の `VERIFIED:` は既に明示された agent `BLOCKED` を消しません。更新された最終 report がある場合は再確認します。
+acceptance check の出力・pass/fail、PR URL・head revision・CI結果、成果物の存在と内容、未解決事項を GitHub と成果物から読み戻します。作成した harness と別の harness で独立レビューします。Codex が使えない場合は、契約上許可された別 harness のレビュアーに依頼します。指定レビュアーが使えない場合や適任者がいない場合は、独立レビュー待ちの blocked とします。`VERIFIED:` は対象 Issue の `done` より後にあるトップレベルコメントで、author、確認した head と check link、内容の独立性を確認できる場合だけ採用します。collector の `dispatcher-recorded` はコメントの存在を示すだけで、author の認証や独立検証を証明しません。後続の `VERIFIED:` は既に明示された agent `BLOCKED` を消しません。更新された最終 report がある場合は再確認します。
 
 証拠を確認できない結果は完了扱いにせず、不足を簡潔に伝えます。元の依頼場所への報告は5行以内とし、状態、最終報告時刻、必要なリンクを含めます。
 

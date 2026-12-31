@@ -7,7 +7,7 @@
 - Route recurring workflow lessons through the `self-improve` skill. Technical solutions that required a real pivot go through `extract-approach`.
 - For routine authorized Bash work, execute safe compound commands directly. Separate read-only checks, builds, and tests from a command that matches a native `ask` rule so those checks can run without waiting for its approval. Prefer direct commands and native filters (for example, `gh pr checks --watch` and `gh pr view --json ...`) to unnecessary shell wrappers, polling loops, and pipelines. Preserve command order and failure handling, and honor native permission prompts and Hard Stops.
 - When the user has already approved a concrete set of routine PR merges, avoid a second conversational approval. Verify each repository, PR number, head/base, and required checks first. Group independent approved merge commands with the same scope in one reviewable Bash request when feasible, keeping verification commands separate from the merge request. Keep production deployment, human-only boundaries, and the dedicated ops lane governed by their existing requirements.
-- Follow shared model-routing and cross-harness collaboration policy in `~/AGENTS.md`. In Claude Code, see the Claude agent and performance rules for native routing and bounded delegation. For Codex, follow Astra/Luna routing.
+- Follow shared model-routing and cross-harness collaboration policy in `~/AGENTS.md`. In Claude Code, see the Claude agent and performance rules for native routing and bounded delegation. Check Codex quota there before any Codex dispatch.
 
 # Design Quality
 
@@ -31,7 +31,7 @@ Follow the default cross-harness collaboration policy in `~/AGENTS.md`. Use Anti
 
 - Antigravity is the first choice for bounded lookup, inventory, extraction, documentation drafts, and test enumeration. From the task working directory, confirm `command -v agy` and run `CROSS_HARNESS_WORKER=1 agy --print "$brief" --model gemini-helium-low --mode accept-edits --print-timeout 30m --output-format text`.
 - Grok Build is an independent worker for bounded coding, debugging, or analysis with explicit acceptance checks. Confirm `command -v grok` and run `CROSS_HARNESS_WORKER=1 grok -p "$brief" --permission-mode acceptEdits` within the task's time budget.
-- Use the `cross-harness-collab` skill for Codex work or consultation. For direct read-only consultation, mark the peer `CROSS_HARNESS_PEER=1`, specify read-only scope, and use plan mode. Each brief carries the goal, working directory, exclusive owned paths or read-only scope, acceptance checks, and the time budget. Require no further delegation and no external side effects beyond the task's authorization. Verify the returned output and changed files before claiming completion. Direct interactive work stays out of the GitHub dispatch queue.
+- Use the `cross-harness-collab` skill for Codex work or consultation, after the Codex quota check in `~/AGENTS.md`. For direct read-only consultation, mark the peer `CROSS_HARNESS_PEER=1`, specify read-only scope, and use plan mode. Each brief carries the goal, working directory, exclusive owned paths or read-only scope, acceptance checks, and the time budget. Require no further delegation and no external side effects beyond the task's authorization. Verify the returned output and changed files before claiming completion. Direct interactive work stays out of the GitHub dispatch queue.
 
 # Mobile Completion Reporting
 
