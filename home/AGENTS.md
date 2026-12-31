@@ -60,6 +60,10 @@ After solving a hard problem — a bug that required a pivot after a failed appr
 
 Recall side: before starting deep debugging, a design decision, or a non-obvious investigation, search the target repo's `docs/learnings/` (or `~/tasks/learnings/`) for an existing note on the theme and read it first.
 
+## Brain Vault (brainmaxxing)
+
+`~/brain` (real path `~/workspace/brain`, a local git repo and Obsidian vault) is the shared, cross-project, cross-harness memory from poteto/brainmaxxing. Before a non-trivial task, read `~/brain/index.md` and the notes relevant to it. Write durable engineering knowledge and principles there with the `brain` skill; run `reflect` at the end of a session or after a correction, `meditate` to prune and audit it, and `ruminate` to mine past conversations. `brain-plan` and `brain-review` are principle-grounded planning and review, used only when asked for by name. Division of labor: user/environment facts stay in auto-memory, solved hard problems stay in `extract-approach` learnings, and workflow lessons stay in `~/tasks/lessons.md`; the brain holds principles and reusable codebase/tool knowledge. Never put secrets, client names, or project contents covered by confidentiality in the brain.
+
 ## Voice Input Assumption
 
 Assume many user prompts are dictated by voice and may contain speech-to-text errors, typos, missing words, or odd punctuation. Infer the intended meaning from context and proceed with the most likely interpretation. Ask a clarifying question only when the ambiguity affects scope, safety, destination, data loss, credentials, or another irreversible choice.
