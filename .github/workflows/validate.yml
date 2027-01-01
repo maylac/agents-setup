@@ -18,6 +18,10 @@ jobs:
         run: python3 tests/untrusted-directory-guard.test.py
       - name: Test autonomous-team evidence gate
         run: python3 -m unittest discover -s skills/autonomous-team/tests -v
+      - name: Test cursor-review adapter
+        run: python3 tests/cursor-review.test.py
+      - name: Test exam-trap-choices scripts
+        run: python3 -m unittest discover -s skills/exam-trap-choices/scripts/tests -v
       - name: Run harness tests
         run: |
           for test in tests/*.test.sh; do
