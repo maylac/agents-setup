@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TEST_TMP="$(/usr/bin/mktemp -d "$ROOT/tests/.tmp-audit.XXXXXX")"
+TEST_TMP="$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/audit-sync-fixture.XXXXXX")"
 
 cleanup() {
   rm -rf "$TEST_TMP"
