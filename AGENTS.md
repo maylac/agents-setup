@@ -4,13 +4,6 @@
 
 agents-setup is the canonical repo for shared Claude, Codex, skill, command, hook, and home-instruction configuration.
 
-## Structure
-
-- `claude/` and `codex/` mirror harness-specific agents, commands, hooks, and plugin config.
-- `skills/` stores shared skills mirrored into local harness homes.
-- `home/`, `templates/`, and `manifests/` hold shared instruction and inventory snapshots.
-- `scripts/` and `tests/` validate install, backup, and sync behavior.
-
 ## Commands
 
 - `scripts/validate.sh` runs the repo validation checks.

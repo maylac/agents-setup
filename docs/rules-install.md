@@ -11,7 +11,6 @@ claude/rules/
 │   ├── git-workflow.md
 │   ├── testing.md
 │   ├── performance.md
-│   ├── patterns.md
 │   ├── hooks.md
 │   ├── agents.md
 │   └── security.md
@@ -50,7 +49,7 @@ Language-specific rule files reference relevant skills via a `See skill: <name>`
 To add a language directory back:
 
 1. Create `claude/rules/<language>/` in this repo with the standard file set:
-   - `coding-style.md`, `testing.md`, `patterns.md`, `hooks.md`, `security.md`
+   - `testing.md`, `hooks.md`, `security.md` (add `coding-style.md` or `patterns.md` only for conventions the code and linters do not show)
 2. Keep each file thin — project-specific judgment calls only, not a tutorial. Start with:
    ```
    > This file extends [common/xxx.md](../common/xxx.md) with <Language> specific content.
