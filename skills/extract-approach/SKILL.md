@@ -76,6 +76,14 @@ description: Record the verified solution to a non-obvious bug or design tradeof
 
 ## ノート作成後
 
+- `~/tasks/learnings/` に書いた・直した場合は、報告の前に commit と push までする。このフォルダは非公開リポジトリ `maylac/tasks-learnings` の作業ツリーで、push までが1セット:
+  ```bash
+  git -C ~/tasks/learnings add -A
+  git -C ~/tasks/learnings commit -m "learning: <slug>"
+  git -C ~/tasks/learnings push
+  ```
+  push の前に、差分に秘密情報(キー・トークン・パスワード)が入っていないか確かめる。push がサンドボックス(gh の認証情報が読めない)で失敗したら、その push だけサンドボックス外で再実行する。それでも失敗したら、未 push であることを報告に書く。
+- リポジトリ内の `docs/learnings/` は、そのリポジトリの通常の commit/PR の流れに乗せる(別途 push しない)
 - ノートのパスをユーザーへの完了報告に1行で含める(内容の再説明は不要)
 
 ## 読む側の配線(recall)
