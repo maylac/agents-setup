@@ -64,6 +64,8 @@ Interpretation:
 
 - `CI failure` + `Publish skipped` → nothing was deployed; the live revision is the
   previous commit. Say so explicitly instead of "deploy pending".
+  `--wait` ends with exit 4 in that case. Do not pipe the script into `tail` or `grep`:
+  the pipe replaces its exit code.
 - Revision matches but behaviour does not → check the API with
   `docker exec vantik curl -s http://localhost:8000/api/...` from inside the
   container (the host-side bind is on the tailnet address, not localhost).
